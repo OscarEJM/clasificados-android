@@ -59,6 +59,13 @@
     <string name="filtros_orden">Ordenar por</string>
     <string name="filtros_aplicar">Aplicar filtros</string>
 
+    <!-- 13 y 13b · Mis anuncios (textos de la sección 1.5 y de Figma) -->
+    <string name="mis_anuncios_contador">Tienes %1$d anuncios publicados</string>
+    <string name="mis_anuncios_vacio">Aún no has publicado anuncios</string>
+    <string name="mis_anuncios_editar">Editar</string>
+    <string name="mis_anuncios_eliminar">Eliminar</string>
+    <string name="mis_anuncios_cargando">Cargando mis anuncios</string>
+
     <!-- 05 · Anuncios de categoría y 05b · Sin resultados (textos de la sección 1.5 y de Figma) -->
     <string name="listado_contador">%1$d anuncios encontrados</string>
     <string name="listado_vacio">No se encontraron anuncios</string>
