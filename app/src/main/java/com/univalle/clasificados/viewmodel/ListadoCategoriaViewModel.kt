@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.univalle.clasificados.data.Avisos
 import com.univalle.clasificados.data.repository.AnunciosRepository
 import com.univalle.clasificados.model.Anuncio
 import com.univalle.clasificados.model.Categoria
@@ -31,8 +32,14 @@ sealed interface CargaAnuncios {
     /** La categoría no tiene anuncios: estado de la pantalla 05b (RF-15). */
     data object Vacio : CargaAnuncios
 
-    /** No se pudieron traer: mensaje de RN-18 centrado (acordado con Oscar hasta HU-21). */
+    /** No se pudieron traer por otra razón: mensaje de RN-18 centrado (HU-07). */
     data object Error : CargaAnuncios
+
+    /**
+     * Sin internet (HU-21 · RF-34): el espacio del listado queda vacío y el aviso de abajo de la
+     * pantalla 05c muestra el mensaje de RN-18. Se reintenta al volver a abrir la pantalla.
+     */
+    data object SinConexion : CargaAnuncios
 }
 
 /**
@@ -106,7 +113,12 @@ class ListadoCategoriaViewModel @JvmOverloads constructor(
             } catch (e: Exception) {
                 // En el registro queda la causa real (por ejemplo, el enlace para crear el índice).
                 Log.e(ETIQUETA, "No se pudieron cargar los anuncios de ${categoria.id}", e)
-                CargaAnuncios.Error
+                if (Avisos.esSinConexion(e)) {
+                    Avisos.sinConexion() // HU-21: aviso de abajo (05c).
+                    CargaAnuncios.SinConexion
+                } else {
+                    CargaAnuncios.Error
+                }
             }
             _estado.update { it.copy(carga = carga) }
         }

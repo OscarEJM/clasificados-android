@@ -23,6 +23,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +67,8 @@ private val AltoTarjetaPerfil = 86.dp
 fun AjustesScreen(viewModel: AjustesViewModel = viewModel()) {
     val perfil by viewModel.perfil.collectAsStateWithLifecycle()
     val modoOscuro by viewModel.modoOscuro.collectAsStateWithLifecycle()
+    // HU-21: al abrir la pestaña, si el perfil falló por falta de internet, se pide otra vez.
+    LaunchedEffect(Unit) { viewModel.reintentarSiFallo() }
     val colores = ClasificadosTheme.colores
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -95,6 +98,7 @@ fun AjustesScreen(viewModel: AjustesViewModel = viewModel()) {
                     Modifier.height(AltoTarjetaPerfil)
                 )
                 EstadoPerfil.Error -> EstadoSinConexion(Modifier.height(AltoTarjetaPerfil))
+                EstadoPerfil.SinConexion -> Spacer(Modifier.height(AltoTarjetaPerfil))
             }
 
             Seccion(stringResource(R.string.ajustes_apariencia)) {

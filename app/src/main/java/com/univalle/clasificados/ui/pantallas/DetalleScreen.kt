@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -94,6 +95,8 @@ fun DetalleScreen(
                     EstadoDetalle.Cargando ->
                         EstadoCargando(stringResource(R.string.detalle_cargando), Modifier.weight(1f))
                     EstadoDetalle.NoEncontrado -> EstadoSinResultados(Modifier.weight(1f))
+                    // HU-21: sin internet el espacio queda vacío y el mensaje sale en el aviso de abajo.
+                    EstadoDetalle.SinConexion -> Spacer(Modifier.weight(1f))
                     else -> EstadoSinConexion(Modifier.weight(1f))
                 }
             }

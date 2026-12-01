@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -103,6 +104,8 @@ fun MisAnunciosScreen(
             CargaAnuncios.Cargando ->
                 EstadoCargando(stringResource(R.string.mis_anuncios_cargando), Modifier.weight(1f))
             CargaAnuncios.Error -> EstadoSinConexion(Modifier.weight(1f))
+            // HU-21: sin internet el espacio queda vacío y el mensaje sale en el aviso de abajo (05c).
+            CargaAnuncios.SinConexion -> Spacer(Modifier.weight(1f))
             CargaAnuncios.Vacio -> EstadoSinResultados(
                 modifier = Modifier.weight(1f),
                 icono = R.drawable.ic_mis_anuncios,

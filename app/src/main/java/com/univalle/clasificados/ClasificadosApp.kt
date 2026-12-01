@@ -10,6 +10,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.MemoryCacheSettings
 import com.univalle.clasificados.data.SesionEnFotos
+import com.univalle.clasificados.util.RedDisponible
 import okhttp3.OkHttpClient
 
 /**
@@ -24,6 +25,8 @@ class ClasificadosApp : Application(), SingletonImageLoader.Factory {
     /** Configura Firestore antes de que cualquier repositorio lo use. */
     override fun onCreate() {
         super.onCreate()
+        // HU-21: revisar si hay internet antes de cada operación en la nube.
+        RedDisponible.iniciar(this)
         // RNF-06: Firestore guarda su caché solo en memoria; en el dispositivo solo se guarda el tema.
         FirebaseFirestore.getInstance().firestoreSettings = FirebaseFirestoreSettings.Builder()
             .setLocalCacheSettings(MemoryCacheSettings.newBuilder().build())

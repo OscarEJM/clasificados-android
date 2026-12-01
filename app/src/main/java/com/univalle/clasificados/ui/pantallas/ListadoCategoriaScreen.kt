@@ -2,6 +2,7 @@ package com.univalle.clasificados.ui.pantallas
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -125,6 +126,8 @@ internal fun ListadoAnuncios(
                 EstadoCargando(stringResource(R.string.listado_cargando), Modifier.weight(1f))
             CargaAnuncios.Vacio -> EstadoSinResultados(Modifier.weight(1f))
             CargaAnuncios.Error -> EstadoSinConexion(Modifier.weight(1f))
+            // HU-21: sin internet el espacio queda vacío y el mensaje sale en el aviso de abajo (05c).
+            CargaAnuncios.SinConexion -> Spacer(Modifier.weight(1f))
             is CargaAnuncios.ConResultados -> {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
