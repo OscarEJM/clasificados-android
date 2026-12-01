@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,6 +40,7 @@ import com.univalle.clasificados.ui.componentes.BarraSuperior
 import com.univalle.clasificados.ui.componentes.BotonPrincipal
 import com.univalle.clasificados.ui.componentes.BotonSecundario
 import com.univalle.clasificados.ui.componentes.CampoTexto
+import com.univalle.clasificados.ui.componentes.EstadoCargando
 import com.univalle.clasificados.ui.componentes.IndicadorPasos
 import com.univalle.clasificados.ui.theme.ClasificadosTheme
 import com.univalle.clasificados.viewmodel.PublicarUiState
@@ -63,14 +65,28 @@ private val FormaOpcion = RoundedCornerShape(12.dp)
  * La flecha atrás y el «atrás» del teléfono regresan al paso anterior; en el paso 1 cierran
  * Publicar. El borrador vive en [PublicarViewModel], que comparte toda la app.
  *
+ * También es el formulario de Editar (HU-19 · Editar un anuncio; pantallas 14 y 14b): mismos pasos
+ * y validaciones, con el título «Editar anuncio», el subtítulo del paso 2 «Modifica los datos que
+ * necesites» y, en el paso 4, el botón azul «Guardar cambios». Mientras se trae el anuncio se ve
+ * el circulito; si no se pudo traer, el mensaje en el centro.
+ *
  * @param alSalir cierra Publicar y vuelve a la pantalla anterior.
  * @param alPublicar abre Confirmación con el id del anuncio recién publicado (HU-14).
+ * @param alGuardar en modo edición, vuelve a Mis anuncios cuando los cambios se guardaron (HU-19).
  */
 @Composable
-fun PublicarScreen(viewModel: PublicarViewModel, alSalir: () -> Unit, alPublicar: (String) -> Unit = {}) {
+fun PublicarScreen(
+    viewModel: PublicarViewModel,
+    alSalir: () -> Unit,
+    alPublicar: (String) -> Unit = {},
+    alGuardar: () -> Unit = {}
+) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val volver = { if (!viewModel.volver()) alSalir() }
     BackHandler(onBack = volver)
+
+    // Al terminar de guardar los cambios: se vuelve a Mis anuncios (HU-19, aprobado por Oscar).
+    LaunchedEffect(estado.guardado) { if (estado.guardado) alGuardar() }
 
     // Al terminar de publicar: se abre Confirmación y se borra el borrador (HU-14 · RF-26).
     LaunchedEffect(estado.publicadoId) {
@@ -81,7 +97,20 @@ fun PublicarScreen(viewModel: PublicarViewModel, alSalir: () -> Unit, alPublicar
     }
 
     Column(modifier = Modifier.fillMaxSize().imePadding()) {
-        BarraSuperior(titulo = stringResource(R.string.publicar_titulo), alVolver = volver)
+        BarraSuperior(
+            titulo = stringResource(if (estado.modoEdicion) R.string.editar_titulo else R.string.publicar_titulo),
+            alVolver = volver
+        )
+        if (estado.cargandoEdicion) {
+            EstadoCargando(stringResource(R.string.editar_cargando), Modifier.weight(1f))
+            return@Column
+        }
+        estado.errorCarga?.let { mensaje ->
+            Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                Text(mensaje, color = ClasificadosTheme.colores.textoSecundario, fontSize = 14.sp)
+            }
+            return@Column
+        }
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -118,14 +147,16 @@ fun PublicarScreen(viewModel: PublicarViewModel, alSalir: () -> Unit, alPublicar
                     modifier = Modifier.weight(1f)
                 )
             } else {
-                // Paso 4: botón verde «Publicar anuncio»; mientras publica, el circulito (11b).
+                // Paso 4: botón verde «Publicar anuncio» (11) o azul «Guardar cambios» (14b);
+                // mientras guarda, el circulito (11b).
+                val editando = estado.modoEdicion
                 BotonPrincipal(
-                    texto = stringResource(R.string.publicar_boton_publicar),
+                    texto = stringResource(if (editando) R.string.editar_guardar else R.string.publicar_boton_publicar),
                     cargando = estado.publicando,
                     alTocar = viewModel::publicar,
                     modifier = Modifier.weight(1f),
-                    color = ClasificadosTheme.colores.publicar,
-                    descripcionCargando = stringResource(R.string.publicar_publicando)
+                    color = if (editando) null else ClasificadosTheme.colores.publicar,
+                    descripcionCargando = stringResource(if (editando) R.string.editar_guardando else R.string.publicar_publicando)
                 )
             }
         }
@@ -210,7 +241,10 @@ private fun OpcionCategoria(categoria: Categoria, elegida: Boolean, alTocar: () 
  */
 @Composable
 private fun PasoDetalles(estado: PublicarUiState, viewModel: PublicarViewModel) {
-    TituloPaso(stringResource(R.string.publicar_p2_titulo), stringResource(R.string.publicar_p2_subtitulo))
+    TituloPaso(
+        stringResource(R.string.publicar_p2_titulo),
+        stringResource(if (estado.modoEdicion) R.string.editar_p2_subtitulo else R.string.publicar_p2_subtitulo)
+    )
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         CampoTexto(
             etiqueta = stringResource(R.string.publicar_campo_titulo),

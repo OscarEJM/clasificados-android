@@ -93,6 +93,28 @@ class AnunciosRepository(
         db.runTransaction { transaccion -> transaccion.set(referencia, anuncio) }.await()
     }
 
+    /**
+     * Guarda los cambios de un anuncio (HU-19 · Editar un anuncio; RF-29). Solo cambia los datos
+     * que se editan: el autor (RN-05) y la fecha de publicación (RN-12) no se tocan, y las reglas
+     * de HU-16 solo dejan hacerlo al autor (RNF-16). Se usa una transacción por la misma razón que
+     * en [crear]: sin internet falla de una vez y no queda una escritura pendiente.
+     */
+    suspend fun actualizar(id: String, anuncio: Anuncio) {
+        val referencia = db.collection(COLECCION_ANUNCIOS).document(id)
+        val cambios = mapOf(
+            CAMPO_CATEGORIA to anuncio.categoria,
+            "titulo" to anuncio.titulo,
+            "tituloMinusculas" to anuncio.tituloMinusculas,
+            "descripcion" to anuncio.descripcion,
+            "precio" to anuncio.precio,
+            "fotos" to anuncio.fotos,
+            "ciudad" to anuncio.ciudad,
+            "correo" to anuncio.correo,
+            "telefono" to anuncio.telefono
+        )
+        db.runTransaction { transaccion -> transaccion.update(referencia, cambios) }.await()
+    }
+
     // --- Funciones de prueba de conexión (HU-02). Escriben y leen en la colección «pruebas». ---
 
     /** Escribe un documento de prueba y devuelve su id. */

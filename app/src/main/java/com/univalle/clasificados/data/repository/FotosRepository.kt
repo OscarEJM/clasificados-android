@@ -1,6 +1,7 @@
 package com.univalle.clasificados.data.repository
 
 import com.univalle.clasificados.data.SupabaseCliente
+import com.univalle.clasificados.util.EnlacesFotos
 import io.github.jan.supabase.storage.Storage
 import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
@@ -32,12 +33,20 @@ class FotosRepository(
      *
      * Si una foto falla, borra las que ya alcanzaron a subir y lanza el error, para no dejar
      * fotos sueltas de un anuncio que no se creó.
+     *
+     * @param primerNumero número de la primera foto. Al editar (HU-19) las fotos nuevas siguen
+     * después de la más alta que ya tiene el anuncio, para no pisar ninguna.
      */
-    suspend fun subirFotosAnuncio(autorId: String, anuncioId: String, fotos: List<FotoParaSubir>): List<String> {
+    suspend fun subirFotosAnuncio(
+        autorId: String,
+        anuncioId: String,
+        fotos: List<FotoParaSubir>,
+        primerNumero: Int = 1
+    ): List<String> {
         val subidas = mutableListOf<String>()
         try {
             fotos.forEachIndexed { indice, foto ->
-                val ruta = ruta(autorId, anuncioId, indice + 1)
+                val ruta = ruta(autorId, anuncioId, primerNumero + indice)
                 bucket.upload(ruta, foto.bytes) {
                     upsert = false
                     contentType = ContentType.parse(foto.tipo)
@@ -58,6 +67,12 @@ class FotosRepository(
      */
     suspend fun borrarFotosAnuncio(autorId: String, anuncioId: String, cantidad: Int) =
         borrar((1..cantidad).map { ruta(autorId, anuncioId, it) })
+
+    /**
+     * Borra fotos por su enlace guardado en el anuncio (HU-19 · Editar: las que el usuario quitó).
+     * Si algún borrado falla, no se interrumpe: la foto queda sin usar en el bucket.
+     */
+    suspend fun borrarPorEnlace(enlaces: List<String>) = borrar(enlaces.mapNotNull(EnlacesFotos::ruta))
 
     private suspend fun borrar(rutas: List<String>) {
         if (rutas.isEmpty()) return

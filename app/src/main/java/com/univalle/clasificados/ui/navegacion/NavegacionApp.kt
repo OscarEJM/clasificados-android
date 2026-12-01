@@ -182,9 +182,27 @@ fun NavegacionApp(sesionViewModel: SesionViewModel = viewModel()) {
                     )
                 }
             }
+            // Pantallas 14 y 14b · Editar anuncio (HU-19): el mismo formulario de Publicar con un
+            // ViewModel propio de esta pantalla, así el borrador de Publicar no se toca y el de
+            // edición se borra al salir sin guardar (aprobado por Oscar). Al guardar vuelve a Mis anuncios.
+            composable(Rutas.EDITAR) { entrada ->
+                val anuncioId = entrada.arguments?.getString(Rutas.ARG_ANUNCIO).orEmpty()
+                val editarViewModel: PublicarViewModel = viewModel()
+                LaunchedEffect(anuncioId) { editarViewModel.cargarParaEditar(anuncioId) }
+                Box(Modifier.padding(innerPadding)) {
+                    PublicarScreen(
+                        viewModel = editarViewModel,
+                        alSalir = { navController.popBackStack() },
+                        alGuardar = { navController.popBackStack() }
+                    )
+                }
+            }
             composable(Rutas.MIS_ANUNCIOS) {
                 Box(Modifier.padding(innerPadding)) {
-                    MisAnunciosScreen(alAbrirAnuncio = { navController.navigate(Rutas.detalle(it.id)) })
+                    MisAnunciosScreen(
+                        alAbrirAnuncio = { navController.navigate(Rutas.detalle(it.id)) },
+                        alEditar = { navController.navigate(Rutas.editar(it.id)) }
+                    )
                 }
             }
             composable(Rutas.AJUSTES) { Box(Modifier.padding(innerPadding)) { AjustesScreen() } }

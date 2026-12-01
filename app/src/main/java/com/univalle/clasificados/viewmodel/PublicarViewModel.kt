@@ -14,6 +14,7 @@ import com.univalle.clasificados.data.repository.GaleriaRepository
 import com.univalle.clasificados.model.Anuncio
 import com.univalle.clasificados.model.Categoria
 import com.univalle.clasificados.model.Ciudad
+import com.univalle.clasificados.util.EnlacesFotos
 import com.univalle.clasificados.util.Validador
 import io.github.jan.supabase.exceptions.HttpRequestException
 import kotlinx.coroutines.CancellationException
@@ -66,6 +67,11 @@ data class BorradorAnuncio(
  * [PublicarViewModel.ERROR_PUBLICAR] en otro caso.
  * @property publicadoId id del anuncio recién publicado; la pantalla lo usa para abrir
  * Confirmación y luego llama a [PublicarViewModel.reiniciar].
+ * @property editandoId id del anuncio que se edita (HU-19 · Editar un anuncio), o `null` al publicar.
+ * @property original el anuncio tal como estaba antes de editarlo; `null` mientras carga o al publicar.
+ * @property errorCarga mensaje si no se pudo cargar el anuncio a editar (RN-18 o «No se
+ * encontraron anuncios» si ya no existe), o `null`.
+ * @property guardado `true` cuando los cambios se guardaron; la pantalla vuelve a Mis anuncios.
  */
 data class PublicarUiState(
     val paso: Int = 1,
@@ -79,8 +85,20 @@ data class PublicarUiState(
     val errorCorreo: String? = null,
     val publicando: Boolean = false,
     val errorPublicar: String? = null,
-    val publicadoId: String? = null
+    val publicadoId: String? = null,
+    val editandoId: String? = null,
+    val original: Anuncio? = null,
+    val errorCarga: String? = null,
+    val guardado: Boolean = false
 ) {
+    /** `true` en el formulario de Editar (pantallas 14 y 14b), `false` en Publicar. */
+    val modoEdicion: Boolean
+        get() = editandoId != null
+
+    /** `true` mientras se trae de Firestore el anuncio a editar. */
+    val cargandoEdicion: Boolean
+        get() = editandoId != null && original == null && errorCarga == null
+
     /** Contador vivo del título: «Mínimo 10 caracteres · N escritos» (sección 1.5). */
     val contadorTitulo: String
         get() = "Mínimo ${Validador.MINIMO_TITULO} caracteres · ${borrador.titulo.length} escritos"
@@ -279,6 +297,8 @@ class PublicarViewModel @JvmOverloads constructor(
      * Mientras tanto [PublicarUiState.publicando] es `true` (pantalla 11b). Si algo falla, borra
      * las fotos que subió, no crea el anuncio y muestra el mensaje: el de RN-18 sin internet o
      * [ERROR_PUBLICAR] en otro caso (aprobado por Oscar). El borrador se conserva.
+     *
+     * En modo edición (HU-19) el mismo botón dice «Guardar cambios» y llama a [guardarCambios].
      */
     fun publicar() {
         val actual = _estado.value
@@ -288,6 +308,10 @@ class PublicarViewModel @JvmOverloads constructor(
         val errorCorreo = Validador.validarCorreoContacto(b.correo)
         if (errorCiudad != null || errorCorreo != null) {
             _estado.update { it.copy(errorCiudad = errorCiudad, errorCorreo = errorCorreo) }
+            return
+        }
+        if (actual.modoEdicion) {
+            guardarCambios(b)
             return
         }
         val autorId = autenticacion.uid() ?: return
@@ -332,13 +356,115 @@ class PublicarViewModel @JvmOverloads constructor(
         }
     }
 
-    /** Mensaje de RN-18 si el fallo fue por falta de internet; si no, [ERROR_PUBLICAR]. */
-    private fun mensajeDeError(e: Exception): String {
+    // --- Editar un anuncio (HU-19 · Editar un anuncio; RF-29) ---
+
+    /**
+     * Abre este formulario en modo edición: trae el anuncio de Firestore y llena el borrador con
+     * sus datos. Las fotos que ya tiene se guardan como sus enlaces (empiezan por «https»); las
+     * que se agreguen desde la galería son direcciones del teléfono («content»). El correo y el
+     * teléfono son los del anuncio, no los de la cuenta. Solo se carga una vez.
+     */
+    fun cargarParaEditar(anuncioId: String) {
+        if (_estado.value.editandoId == anuncioId) return
+        _estado.value = PublicarUiState(editandoId = anuncioId)
+        viewModelScope.launch {
+            try {
+                val anuncio = anuncios.anuncio(anuncioId)
+                if (anuncio == null) {
+                    _estado.update { it.copy(errorCarga = NO_ENCONTRADO) }
+                    return@launch
+                }
+                _estado.update {
+                    it.copy(
+                        original = anuncio,
+                        borrador = BorradorAnuncio(
+                            categoria = Categoria.desdeId(anuncio.categoria),
+                            titulo = anuncio.titulo,
+                            descripcion = anuncio.descripcion,
+                            precio = anuncio.precio.toString(),
+                            fotos = anuncio.fotos.map(Uri::parse),
+                            ciudad = Ciudad.entries.firstOrNull { c -> c.nombre == anuncio.ciudad },
+                            correo = anuncio.correo,
+                            telefono = anuncio.telefono.orEmpty(),
+                            contactoPrellenado = true
+                        )
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _estado.update { it.copy(errorCarga = SIN_CONEXION) }
+            }
+        }
+    }
+
+    /**
+     * «Guardar cambios» (RF-29), en este orden para no perder nada si algo falla (aprobado por
+     * Oscar):
+     * 1. sube solo las fotos nuevas, con números que siguen a la más alta que ya tenía el anuncio;
+     * 2. actualiza el anuncio en Firestore conservando el autor y la fecha de publicación (RN-05,
+     *    RN-12), con las fotos en el orden del borrador;
+     * 3. borra de Supabase las fotos que el usuario quitó.
+     *
+     * Si el paso 2 falla, se borran las fotos nuevas y el anuncio queda como estaba; se muestra el
+     * mensaje de RN-18 sin internet o [ERROR_GUARDAR] en otro caso, y se queda en el paso 4.
+     */
+    private fun guardarCambios(b: BorradorAnuncio) {
+        val original = _estado.value.original ?: return
+        val autorId = original.autorId
+        _estado.update { it.copy(publicando = true, errorPublicar = null) }
+
+        viewModelScope.launch {
+            val nuevas = b.fotos.filter { it.scheme != ESQUEMA_ENLACE }
+            var subidas: List<String> = emptyList()
+            try {
+                val paraSubir = withContext(Dispatchers.IO) {
+                    nuevas.map { uri ->
+                        val tipo = galeria.info(uri).tipo?.lowercase() ?: TIPO_JPG
+                        FotoParaSubir(galeria.leer(uri), tipo)
+                    }
+                }
+                val siguiente = (original.fotos.maxOfOrNull(EnlacesFotos::numero) ?: 0) + 1
+                subidas = fotosNube.subirFotosAnuncio(autorId, original.id, paraSubir, primerNumero = siguiente)
+
+                // Las fotos en el orden del borrador: las que ya estaban por su enlace, las nuevas por el subido.
+                val enlacesNuevos = nuevas.zip(subidas).toMap()
+                val fotos = b.fotos.map { uri -> enlacesNuevos[uri] ?: uri.toString() }
+                val titulo = b.titulo.trim()
+                anuncios.actualizar(
+                    original.id,
+                    original.copy(
+                        categoria = b.categoria!!.id,
+                        titulo = titulo,
+                        tituloMinusculas = titulo.lowercase(),
+                        descripcion = b.descripcion.trim(),
+                        precio = b.precio.toLong(),
+                        fotos = fotos,
+                        ciudad = b.ciudad!!.nombre,
+                        correo = b.correo.trim(),
+                        telefono = b.telefono.trim().ifEmpty { null }
+                    )
+                )
+                // Al final, las fotos que el usuario quitó (si falla, solo quedan sin usar en el bucket).
+                fotosNube.borrarPorEnlace(original.fotos.filter { it !in fotos })
+                _estado.update { it.copy(publicando = false, guardado = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // El anuncio no cambió: se borran las fotos nuevas que alcanzaron a subir.
+                fotosNube.borrarPorEnlace(subidas)
+                _estado.update { it.copy(publicando = false, errorPublicar = mensajeDeError(e, ERROR_GUARDAR)) }
+            }
+        }
+    }
+
+    /** Mensaje de RN-18 si el fallo fue por falta de internet; si no, [otroFallo]. */
+    private fun mensajeDeError(e: Exception, otroFallo: String = ERROR_PUBLICAR): String {
         val sinInternet = e is HttpRequestException ||
             e is FirebaseNetworkException ||
             (e is FirebaseFirestoreException && e.code == FirebaseFirestoreException.Code.UNAVAILABLE) ||
             (e is IOException && e !is java.io.FileNotFoundException)
-        return if (sinInternet) SIN_CONEXION else ERROR_PUBLICAR
+        return if (sinInternet) SIN_CONEXION else otroFallo
     }
 
     /**
@@ -364,6 +490,15 @@ class PublicarViewModel @JvmOverloads constructor(
 
         /** Mensaje cuando la publicación falla por otra razón (aprobado por Oscar el 15/11/2026). */
         const val ERROR_PUBLICAR = "No se pudo publicar el anuncio. Intenta de nuevo."
+
+        /** Mensaje cuando guardar los cambios falla por otra razón (aprobado por Oscar el 30/11/2026). */
+        const val ERROR_GUARDAR = "No se pudieron guardar los cambios. Intenta de nuevo."
+
+        /** Mensaje de la sección 1.5 si el anuncio a editar ya no existe. */
+        const val NO_ENCONTRADO = "No se encontraron anuncios"
+
+        /** Las fotos que ya tiene el anuncio se guardan en el borrador como su enlace «https». */
+        private const val ESQUEMA_ENLACE = "https"
 
         private const val TIPO_JPG = "image/jpeg"
     }
