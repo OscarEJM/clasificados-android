@@ -46,6 +46,22 @@ class AnunciosRepository(
             .toObjects(Anuncio::class.java)
 
     /**
+     * Los anuncios publicados por un usuario, del más reciente al más antiguo (HU-18 · Ver mis
+     * anuncios; RF-28, RN-13). Firestore solo filtra por autor y el orden se hace aquí: pedirle
+     * también el orden exigiría otro índice compuesto en la consola (decidido con Oscar). Se pide
+     * al servidor por la misma razón que [anunciosDeCategoria].
+     *
+     * @param autorId uid del usuario con sesión.
+     */
+    suspend fun anunciosDeAutor(autorId: String): List<Anuncio> =
+        db.collection(COLECCION_ANUNCIOS)
+            .whereEqualTo(CAMPO_AUTOR, autorId)
+            .get(Source.SERVER)
+            .await()
+            .toObjects(Anuncio::class.java)
+            .sortedByDescending { it.fechaPublicacion?.toDate()?.time ?: Long.MAX_VALUE }
+
+    /**
      * Un anuncio por su id, para la pantalla 07 · Detalle (HU-08 · RF-14). Se pide al servidor
      * por la misma razón que [anunciosDeCategoria]: sin internet debe dar error.
      *
@@ -100,6 +116,8 @@ class AnunciosRepository(
         const val COLECCION_ANUNCIOS = "anuncios"
         /** Campo con el id de la categoría del anuncio (sección 1.8). */
         const val CAMPO_CATEGORIA = "categoria"
+        /** Campo con el uid del autor del anuncio (sección 1.8, RN-05). */
+        const val CAMPO_AUTOR = "autorId"
         /** Campo con la fecha de publicación puesta por el servidor (RN-12). */
         const val CAMPO_FECHA = "fechaPublicacion"
         private const val COLECCION_PRUEBAS = "pruebas"

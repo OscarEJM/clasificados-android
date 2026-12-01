@@ -182,7 +182,11 @@ fun NavegacionApp(sesionViewModel: SesionViewModel = viewModel()) {
                     )
                 }
             }
-            composable(Rutas.MIS_ANUNCIOS) { Box(Modifier.padding(innerPadding)) { MisAnunciosScreen() } }
+            composable(Rutas.MIS_ANUNCIOS) {
+                Box(Modifier.padding(innerPadding)) {
+                    MisAnunciosScreen(alAbrirAnuncio = { navController.navigate(Rutas.detalle(it.id)) })
+                }
+            }
             composable(Rutas.AJUSTES) { Box(Modifier.padding(innerPadding)) { AjustesScreen() } }
         }
     }
