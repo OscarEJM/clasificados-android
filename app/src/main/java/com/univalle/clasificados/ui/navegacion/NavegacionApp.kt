@@ -9,6 +9,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import com.univalle.clasificados.data.Avisos
+import com.univalle.clasificados.ui.componentes.AvisoAbajo
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -43,6 +48,8 @@ import com.univalle.clasificados.viewmodel.SesionViewModel
  *   sesión, va a Inicio (hay sesión, RF-02) o a Inicio de sesión (no hay, RF-02) y quita la
  *   bienvenida de la pila para que «atrás» no vuelva a ella.
  * - Protege las rutas (RF-09): si no hay sesión y la pantalla no es pública, lleva a Inicio de sesión.
+ * - El aviso de abajo «Sin conexión a internet…» (05c, HU-21) sale encima del botón Publicar en
+ *   las pantallas con barra, y abajo en las demás.
  * - La barra inferior y el botón flotante «Publicar» solo se ven en las pantallas privadas.
  *   El botón flota sobre el contenido; las listas con scroll dejan EspacioBotonPublicar al final.
  *
@@ -58,6 +65,15 @@ fun NavegacionApp(sesionViewModel: SesionViewModel = viewModel()) {
 
     // Formulario de Publicar compartido por sus cuatro pasos y por toda la app mientras esté abierta.
     val publicarViewModel: PublicarViewModel = viewModel()
+
+    // Aviso de abajo de toda la app (pantalla 05c; HU-21): los ViewModels lo piden con Avisos.
+    val avisos = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) {
+        Avisos.avisos.collect { mensaje ->
+            avisos.currentSnackbarData?.dismiss()
+            avisos.showSnackbar(mensaje)
+        }
+    }
 
     LaunchedEffect(estadoSesion, rutaActual) {
         aplicarReglasDeSesion(navController, estadoSesion, rutaActual)
@@ -80,6 +96,7 @@ fun NavegacionApp(sesionViewModel: SesionViewModel = viewModel()) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(avisos) { AvisoAbajo(it) } },
         bottomBar = {
             if (conBarra) BarraInferior(rutaActual = Rutas.pestanaDe(rutaActual), alSeleccionar = irA)
         },
@@ -182,7 +199,29 @@ fun NavegacionApp(sesionViewModel: SesionViewModel = viewModel()) {
                     )
                 }
             }
-            composable(Rutas.MIS_ANUNCIOS) { Box(Modifier.padding(innerPadding)) { MisAnunciosScreen() } }
+            // Pantallas 14 y 14b · Editar anuncio (HU-19): el mismo formulario de Publicar con un
+            // ViewModel propio de esta pantalla, así el borrador de Publicar no se toca y el de
+            // edición se borra al salir sin guardar (aprobado por Oscar). Al guardar vuelve a Mis anuncios.
+            composable(Rutas.EDITAR) { entrada ->
+                val anuncioId = entrada.arguments?.getString(Rutas.ARG_ANUNCIO).orEmpty()
+                val editarViewModel: PublicarViewModel = viewModel()
+                LaunchedEffect(anuncioId) { editarViewModel.cargarParaEditar(anuncioId) }
+                Box(Modifier.padding(innerPadding)) {
+                    PublicarScreen(
+                        viewModel = editarViewModel,
+                        alSalir = { navController.popBackStack() },
+                        alGuardar = { navController.popBackStack() }
+                    )
+                }
+            }
+            composable(Rutas.MIS_ANUNCIOS) {
+                Box(Modifier.padding(innerPadding)) {
+                    MisAnunciosScreen(
+                        alAbrirAnuncio = { navController.navigate(Rutas.detalle(it.id)) },
+                        alEditar = { navController.navigate(Rutas.editar(it.id)) }
+                    )
+                }
+            }
             composable(Rutas.AJUSTES) { Box(Modifier.padding(innerPadding)) { AjustesScreen() } }
         }
     }

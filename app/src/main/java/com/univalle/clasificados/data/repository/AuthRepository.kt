@@ -8,6 +8,8 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import com.univalle.clasificados.model.Usuario
+import com.univalle.clasificados.util.RedDisponible
+import com.univalle.clasificados.util.SinConexion
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -82,6 +84,7 @@ class AuthRepository(
         contrasena: String
     ): ResultadoRegistro = withContext(NonCancellable) {
         try {
+            RedDisponible.exigir() // HU-21: sin internet no se intenta crear la cuenta.
             val resultado = auth.createUserWithEmailAndPassword(correo, contrasena).await()
             val uid = resultado.user?.uid ?: return@withContext ResultadoRegistro.ERROR
             val perfil = Usuario(nombre = nombre, telefono = telefono.ifBlank { null })
@@ -89,6 +92,8 @@ class AuthRepository(
             ResultadoRegistro.CREADA
         } catch (e: FirebaseAuthUserCollisionException) {
             ResultadoRegistro.CORREO_EXISTENTE
+        } catch (e: SinConexion) {
+            ResultadoRegistro.SIN_CONEXION
         } catch (e: FirebaseNetworkException) {
             ResultadoRegistro.SIN_CONEXION
         } catch (e: Exception) {
@@ -104,12 +109,15 @@ class AuthRepository(
      */
     suspend fun iniciarSesion(correo: String, contrasena: String): ResultadoInicioSesion =
         try {
+            RedDisponible.exigir() // HU-21: sin internet no se intenta iniciar sesión.
             auth.signInWithEmailAndPassword(correo, contrasena).await()
             ResultadoInicioSesion.ENTRO
         } catch (e: FirebaseAuthInvalidCredentialsException) {
             ResultadoInicioSesion.CREDENCIALES_INCORRECTAS
         } catch (e: FirebaseAuthInvalidUserException) {
             ResultadoInicioSesion.CREDENCIALES_INCORRECTAS
+        } catch (e: SinConexion) {
+            ResultadoInicioSesion.SIN_CONEXION
         } catch (e: FirebaseNetworkException) {
             ResultadoInicioSesion.SIN_CONEXION
         } catch (e: Exception) {
@@ -146,7 +154,7 @@ class AuthRepository(
      * @return el perfil, o `null` si la cuenta no tiene perfil guardado.
      */
     suspend fun perfil(uid: String): Usuario? =
-        db.collection(COLECCION_USUARIOS).document(uid)
+        RedDisponible.exigir().let { db.collection(COLECCION_USUARIOS) }.document(uid)
             .get(Source.SERVER)
             .await()
             .toObject(Usuario::class.java)

@@ -1,5 +1,6 @@
 package com.univalle.clasificados.viewmodel
 
+import com.univalle.clasificados.data.Avisos
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.univalle.clasificados.data.repository.AuthRepository
@@ -104,8 +105,11 @@ class RegistroViewModel(
                     ResultadoRegistro.CREADA -> it.copy(cargando = false)
                     ResultadoRegistro.CORREO_EXISTENTE ->
                         it.copy(cargando = false, errorCorreo = CORREO_EXISTENTE)
-                    ResultadoRegistro.SIN_CONEXION ->
-                        it.copy(cargando = false, errorGeneral = SIN_CONEXION)
+                    ResultadoRegistro.SIN_CONEXION -> {
+                        // HU-21: el mensaje de RN-18 sale en el aviso de abajo de la app (05c).
+                        Avisos.sinConexion()
+                        it.copy(cargando = false)
+                    }
                     ResultadoRegistro.ERROR ->
                         it.copy(cargando = false, errorGeneral = ERROR_GENERAL)
                 }

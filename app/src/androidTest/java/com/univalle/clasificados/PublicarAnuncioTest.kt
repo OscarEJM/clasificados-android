@@ -213,7 +213,8 @@ class PublicarAnuncioTest {
             continuar()
             agregarFotos(fotos)
         }
-        compose.waitUntil(timeoutMillis = 10_000) { viewModel.estado.value.borrador.fotos.size == 2 }
+        // La primera vez, crear las fotos en la galería y revisarlas puede tardar más de 10 s.
+        compose.waitUntil(timeoutMillis = 30_000) { viewModel.estado.value.borrador.fotos.size == 2 }
         viewModel.continuar()
         tocar("Publicar")
         esperarTexto("Ubicación y contacto")

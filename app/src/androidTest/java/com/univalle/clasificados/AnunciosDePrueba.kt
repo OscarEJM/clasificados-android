@@ -104,9 +104,44 @@ object AnunciosDePrueba {
             )
             // Las reglas de HU-16 no dejan cambiar la fecha de un anuncio al editarlo (RN-12): el
             // anuncio «hace dos horas» cambia de fecha en cada ejecución, así que se borra y se crea.
-            if (s.fecha == null) coleccion.document(s.id).delete().await()
+            // Solo se borra si existe: las reglas no dejan borrar un documento que no existe (por ejemplo,
+            // si Oscar lo eliminó desde la app con HU-20).
+            if (s.fecha == null && coleccion.document(s.id).get(com.google.firebase.firestore.Source.SERVER).await().exists()) {
+                coleccion.document(s.id).delete().await()
+            }
             coleccion.document(s.id).set(anuncio).await()
         }
+    }
+
+    // --- HU-17 · Filtrar y ordenar el listado (aprobado por Oscar el 30/11/2026) ---
+
+    /** Anuncio de Servicios publicado hace 3 días, para que «Últimas 24 horas» lo deje por fuera. */
+    const val ID_HACE_TRES_DIAS = "prueba-hu17-01"
+    const val TITULO_HACE_TRES_DIAS = "Reparación de computadores a domicilio"
+
+    /**
+     * Crea o reescribe el anuncio de prueba de HU-17 con fecha de hace 3 días. Como las reglas no
+     * dejan cambiar la fecha al editar (HU-16, RN-12), se borra y se crea de nuevo. Se queda en la
+     * base, como los demás anuncios de prueba.
+     */
+    suspend fun crearHu17(autorId: String, correo: String) {
+        val documento = FirebaseFirestore.getInstance()
+            .collection(AnunciosRepository.COLECCION_ANUNCIOS).document(ID_HACE_TRES_DIAS)
+        val anuncio = Anuncio(
+            autorId = autorId,
+            categoria = Categoria.SERVICIOS.id,
+            titulo = TITULO_HACE_TRES_DIAS,
+            tituloMinusculas = TITULO_HACE_TRES_DIAS.lowercase(),
+            descripcion = "Formateo, limpieza y cambio de piezas. Anuncio de prueba de HU-17.",
+            precio = 70_000,
+            fotos = listOf(foto(2)),
+            ciudad = "Cali",
+            correo = correo,
+            fechaPublicacion = Timestamp(Date(System.currentTimeMillis() - 3 * 24 * 60 * 60 * 1000L))
+        )
+        // Las reglas no dejan borrar un documento que no existe: solo se borra si ya está.
+        if (documento.get(com.google.firebase.firestore.Source.SERVER).await().exists()) documento.delete().await()
+        documento.set(anuncio).await()
     }
 
     // --- HU-15 · Buscar anuncios por título (aprobado por Oscar el 16/11/2026) ---

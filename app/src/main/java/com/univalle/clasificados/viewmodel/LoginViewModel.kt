@@ -1,5 +1,6 @@
 package com.univalle.clasificados.viewmodel
 
+import com.univalle.clasificados.data.Avisos
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.univalle.clasificados.data.repository.AuthRepository
@@ -78,8 +79,11 @@ class LoginViewModel(
                     ResultadoInicioSesion.ENTRO -> it.copy(cargando = false)
                     ResultadoInicioSesion.CREDENCIALES_INCORRECTAS ->
                         it.copy(cargando = false, errorContrasena = CREDENCIALES_INCORRECTAS)
-                    ResultadoInicioSesion.SIN_CONEXION ->
-                        it.copy(cargando = false, errorGeneral = SIN_CONEXION)
+                    ResultadoInicioSesion.SIN_CONEXION -> {
+                        // HU-21: el mensaje de RN-18 sale en el aviso de abajo de la app (05c).
+                        Avisos.sinConexion()
+                        it.copy(cargando = false)
+                    }
                     ResultadoInicioSesion.ERROR ->
                         it.copy(cargando = false, errorGeneral = ERROR_GENERAL)
                 }

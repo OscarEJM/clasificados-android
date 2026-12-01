@@ -5,12 +5,19 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import com.univalle.clasificados.model.Anuncio
+import com.univalle.clasificados.util.RedDisponible
 import kotlinx.coroutines.tasks.await
 
 /** Acceso a los anuncios en Cloud Firestore (RNF-05). Las pantallas llegan aquí a través de su ViewModel. */
 class AnunciosRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
+
+    /**
+     * La colección «anuncios», después de revisar que hay internet (HU-21 · RF-34): sin conexión
+     * lanza [com.univalle.clasificados.util.SinConexion] y la operación no se intenta (RN-18).
+     */
+    private fun anunciosEnLaNube() = RedDisponible.exigir().let { db.collection(COLECCION_ANUNCIOS) }
 
     /**
      * Anuncios de una categoría, del más reciente al más antiguo (HU-07 · RF-12, RN-13).
@@ -25,7 +32,7 @@ class AnunciosRepository(
      * @param categoriaId id de la categoría, por ejemplo «empleos».
      */
     suspend fun anunciosDeCategoria(categoriaId: String): List<Anuncio> =
-        db.collection(COLECCION_ANUNCIOS)
+        anunciosEnLaNube()
             .whereEqualTo(CAMPO_CATEGORIA, categoriaId)
             .orderBy(CAMPO_FECHA, Query.Direction.DESCENDING)
             .get(Source.SERVER)
@@ -39,11 +46,27 @@ class AnunciosRepository(
      * Ordenar por un solo campo no necesita índice compuesto.
      */
     suspend fun todosLosAnuncios(): List<Anuncio> =
-        db.collection(COLECCION_ANUNCIOS)
+        anunciosEnLaNube()
             .orderBy(CAMPO_FECHA, Query.Direction.DESCENDING)
             .get(Source.SERVER)
             .await()
             .toObjects(Anuncio::class.java)
+
+    /**
+     * Los anuncios publicados por un usuario, del más reciente al más antiguo (HU-18 · Ver mis
+     * anuncios; RF-28, RN-13). Firestore solo filtra por autor y el orden se hace aquí: pedirle
+     * también el orden exigiría otro índice compuesto en la consola (decidido con Oscar). Se pide
+     * al servidor por la misma razón que [anunciosDeCategoria].
+     *
+     * @param autorId uid del usuario con sesión.
+     */
+    suspend fun anunciosDeAutor(autorId: String): List<Anuncio> =
+        anunciosEnLaNube()
+            .whereEqualTo(CAMPO_AUTOR, autorId)
+            .get(Source.SERVER)
+            .await()
+            .toObjects(Anuncio::class.java)
+            .sortedByDescending { it.fechaPublicacion?.toDate()?.time ?: Long.MAX_VALUE }
 
     /**
      * Un anuncio por su id, para la pantalla 07 · Detalle (HU-08 · RF-14). Se pide al servidor
@@ -53,7 +76,7 @@ class AnunciosRepository(
      * @return el anuncio, o `null` si ya no existe (por ejemplo, lo borró su autor).
      */
     suspend fun anuncio(id: String): Anuncio? =
-        db.collection(COLECCION_ANUNCIOS).document(id)
+        anunciosEnLaNube().document(id)
             .get(Source.SERVER)
             .await()
             .toObject(Anuncio::class.java)
@@ -73,8 +96,40 @@ class AnunciosRepository(
      * transacción, en cambio, falla de una vez y el ViewModel muestra el mensaje de RN-18.
      */
     suspend fun crear(id: String, anuncio: Anuncio) {
-        val referencia = db.collection(COLECCION_ANUNCIOS).document(id)
+        val referencia = anunciosEnLaNube().document(id)
         db.runTransaction { transaccion -> transaccion.set(referencia, anuncio) }.await()
+    }
+
+    /**
+     * Borra un anuncio (HU-20 · Eliminar un anuncio; RF-30). Las reglas de HU-16 solo dejan hacerlo
+     * al autor (RNF-16). Con una transacción, sin internet falla de una vez y no queda un borrado
+     * pendiente que se haga más tarde.
+     */
+    suspend fun borrar(id: String) {
+        val referencia = anunciosEnLaNube().document(id)
+        db.runTransaction { transaccion -> transaccion.delete(referencia) }.await()
+    }
+
+    /**
+     * Guarda los cambios de un anuncio (HU-19 · Editar un anuncio; RF-29). Solo cambia los datos
+     * que se editan: el autor (RN-05) y la fecha de publicación (RN-12) no se tocan, y las reglas
+     * de HU-16 solo dejan hacerlo al autor (RNF-16). Se usa una transacción por la misma razón que
+     * en [crear]: sin internet falla de una vez y no queda una escritura pendiente.
+     */
+    suspend fun actualizar(id: String, anuncio: Anuncio) {
+        val referencia = anunciosEnLaNube().document(id)
+        val cambios = mapOf(
+            CAMPO_CATEGORIA to anuncio.categoria,
+            "titulo" to anuncio.titulo,
+            "tituloMinusculas" to anuncio.tituloMinusculas,
+            "descripcion" to anuncio.descripcion,
+            "precio" to anuncio.precio,
+            "fotos" to anuncio.fotos,
+            "ciudad" to anuncio.ciudad,
+            "correo" to anuncio.correo,
+            "telefono" to anuncio.telefono
+        )
+        db.runTransaction { transaccion -> transaccion.update(referencia, cambios) }.await()
     }
 
     // --- Funciones de prueba de conexión (HU-02). Escriben y leen en la colección «pruebas». ---
@@ -100,6 +155,8 @@ class AnunciosRepository(
         const val COLECCION_ANUNCIOS = "anuncios"
         /** Campo con el id de la categoría del anuncio (sección 1.8). */
         const val CAMPO_CATEGORIA = "categoria"
+        /** Campo con el uid del autor del anuncio (sección 1.8, RN-05). */
+        const val CAMPO_AUTOR = "autorId"
         /** Campo con la fecha de publicación puesta por el servidor (RN-12). */
         const val CAMPO_FECHA = "fechaPublicacion"
         private const val COLECCION_PRUEBAS = "pruebas"

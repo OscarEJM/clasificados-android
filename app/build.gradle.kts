@@ -40,6 +40,13 @@ android {
         propiedadesLocales.getProperty("PRUEBA2_CONTRASENA")?.takeIf { it.isNotBlank() }?.let {
             testInstrumentationRunnerArguments["contrasenaPrueba2"] = it
         }
+        // Tercera cuenta de prueba (HU-18): una cuenta que nunca publica, para «Aún no has publicado anuncios».
+        propiedadesLocales.getProperty("PRUEBA3_CORREO")?.takeIf { it.isNotBlank() }?.let {
+            testInstrumentationRunnerArguments["correoPrueba3"] = it
+        }
+        propiedadesLocales.getProperty("PRUEBA3_CONTRASENA")?.takeIf { it.isNotBlank() }?.let {
+            testInstrumentationRunnerArguments["contrasenaPrueba3"] = it
+        }
 
         buildConfigField("String", "SUPABASE_URL", "\"${propiedadesLocales.getProperty("SUPABASE_URL", "")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${propiedadesLocales.getProperty("SUPABASE_KEY", "")}\"")

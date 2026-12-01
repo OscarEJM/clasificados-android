@@ -4,6 +4,7 @@ import android.util.Log
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.univalle.clasificados.data.Avisos
 import com.univalle.clasificados.data.repository.AuthRepository
 import com.univalle.clasificados.data.repository.PreferenciasRepository
 import com.univalle.clasificados.util.Iniciales
@@ -32,6 +33,9 @@ sealed interface EstadoPerfil {
 
     /** No se pudo traer el nombre: mensaje de RN-18 en lugar de la tarjeta (acordado con Oscar). */
     data object Error : EstadoPerfil
+
+    /** Sin internet (HU-21 · RF-34): el lugar de la tarjeta queda vacío y sale el aviso de abajo. */
+    data object SinConexion : EstadoPerfil
 }
 
 /**
@@ -78,6 +82,17 @@ class AjustesViewModel @JvmOverloads constructor(
     }
 
     /**
+     * Al volver a la pestaña: si el perfil no se pudo traer por falta de internet, lo pide otra vez
+     * (HU-21 · RF-34: al recuperar la conexión, repetir la acción funciona).
+     */
+    fun reintentarSiFallo() {
+        val uid = repositorio.uid() ?: return
+        if (_perfil.value == EstadoPerfil.SinConexion || _perfil.value == EstadoPerfil.Error) {
+            viewModelScope.launch { cargar(uid) }
+        }
+    }
+
+    /**
      * Cierra la sesión (HU-10 · Cerrar sesión, RF-08). No navega: al quedar sin sesión, la regla
      * de HU-03 lleva a Inicio de sesión y borra la pila, así «atrás» no vuelve a las pantallas
      * internas.
@@ -95,7 +110,12 @@ class AjustesViewModel @JvmOverloads constructor(
             throw e
         } catch (e: Exception) {
             Log.e(ETIQUETA, "No se pudo cargar el perfil", e)
-            EstadoPerfil.Error
+            if (Avisos.esSinConexion(e)) {
+                Avisos.sinConexion() // HU-21: aviso de abajo (05c).
+                EstadoPerfil.SinConexion
+            } else {
+                EstadoPerfil.Error
+            }
         }
     }
 

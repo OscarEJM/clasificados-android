@@ -1,5 +1,6 @@
 package com.univalle.clasificados.ui.componentes
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,9 +49,17 @@ fun EstadoCargando(descripcion: String, modifier: Modifier = Modifier) {
 /**
  * Estado vacío de la pantalla 05b (RF-15): círculo gris de 80 dp con la lupa de 36 dp y
  * «No se encontraron anuncios» en 16 sp seminegrita, centrados en el espacio libre.
+ * La 13b · Mis anuncios vacío (HU-18) es igual, con el ícono de Mis anuncios y su texto.
+ *
+ * @param icono ícono de 36 dp dentro del círculo; por defecto la lupa.
+ * @param texto mensaje; por defecto «No se encontraron anuncios».
  */
 @Composable
-fun EstadoSinResultados(modifier: Modifier = Modifier) {
+fun EstadoSinResultados(
+    modifier: Modifier = Modifier,
+    @DrawableRes icono: Int = R.drawable.ic_buscar,
+    texto: String = stringResource(R.string.listado_vacio)
+) {
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -63,14 +72,14 @@ fun EstadoSinResultados(modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_buscar),
+                painter = painterResource(icono),
                 contentDescription = null,
                 tint = ClasificadosTheme.colores.textoSecundario,
                 modifier = Modifier.size(36.dp)
             )
         }
         Text(
-            text = stringResource(R.string.listado_vacio),
+            text = texto,
             color = MaterialTheme.colorScheme.onSurface,
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold

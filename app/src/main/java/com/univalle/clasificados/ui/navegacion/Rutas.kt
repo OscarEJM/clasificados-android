@@ -46,6 +46,12 @@ object Rutas {
     /** Ruta de resultados para ese [texto]; se codifica para que «/», «?» o tildes no rompan la ruta. */
     fun busqueda(texto: String) = "busqueda/${android.net.Uri.encode(texto)}"
 
+    /** Pantallas 14 y 14b · Editar anuncio (HU-19). Sin barra inferior, como Publicar. */
+    const val EDITAR = "editar/{$ARG_ANUNCIO}"
+
+    /** Ruta de Editar para el anuncio con ese [anuncioId]. */
+    fun editar(anuncioId: String) = "editar/$anuncioId"
+
     /** Pantallas que se pueden ver sin sesión: 00, 01 y 02 (RF-09). */
     val PUBLICAS = setOf(BIENVENIDA, INICIO_SESION, REGISTRO)
 
