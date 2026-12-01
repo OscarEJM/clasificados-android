@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.univalle.clasificados.R
 import com.univalle.clasificados.model.Anuncio
+import com.univalle.clasificados.ui.componentes.DialogoEliminar
 import com.univalle.clasificados.ui.componentes.EspacioBotonPublicar
 import com.univalle.clasificados.ui.componentes.EstadoCargando
 import com.univalle.clasificados.ui.componentes.EstadoSinConexion
@@ -56,8 +57,8 @@ const val CUADRICULA_MIS_ANUNCIOS = "cuadricula_mis_anuncios"
  * Arriba «Mis anuncios» (18 sp, sin flecha atrás: es una pestaña). Debajo «Tienes N anuncios
  * publicados» y los anuncios del usuario con sesión en dos por renglón, cada uno con la tarjeta
  * de siempre y, debajo, los botones «Editar» (azul) y «Eliminar» (rojo). Tocar la tarjeta abre
- * su detalle. «Editar» abre el formulario de Editar (HU-19); «Eliminar» se conecta en HU-20
- * (acordado con Oscar).
+ * su detalle. «Editar» abre el formulario de Editar (HU-19) y «Eliminar» el diálogo de la pantalla 15
+ * (HU-20 · Eliminar un anuncio), que borra el anuncio con sus fotos y lo quita de la lista.
  *
  * Otros estados: circulito azul mientras carga, la 13b «Aún no has publicado anuncios» y el
  * mensaje de RN-18 sin internet. La lista se vuelve a pedir cada vez que se abre la pestaña.
@@ -73,6 +74,17 @@ fun MisAnunciosScreen(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.cargar() }
+
+    // Pantalla 15 · Diálogo eliminar anuncio (HU-20).
+    estado.porEliminar?.let { anuncio ->
+        DialogoEliminar(
+            titulo = anuncio.titulo,
+            eliminando = estado.eliminando,
+            error = estado.errorEliminar,
+            alCancelar = viewModel::cancelarEliminar,
+            alEliminar = viewModel::confirmarEliminar
+        )
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Barra superior de Figma: solo el título, 16 dp a la izquierda y 56 dp de alto.
@@ -132,7 +144,7 @@ fun MisAnunciosScreen(
                                     texto = stringResource(R.string.mis_anuncios_eliminar),
                                     icono = R.drawable.ic_eliminar,
                                     color = MaterialTheme.colorScheme.error,
-                                    alTocar = {}, // Se conecta en HU-20 · Eliminar (acordado con Oscar).
+                                    alTocar = { viewModel.pedirEliminar(anuncio) },
                                     modifier = Modifier.weight(1f)
                                 )
                             }

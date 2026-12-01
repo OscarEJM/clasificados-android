@@ -66,6 +66,13 @@
     <string name="mis_anuncios_eliminar">Eliminar</string>
     <string name="mis_anuncios_cargando">Cargando mis anuncios</string>
 
+    <!-- 15 · Diálogo eliminar anuncio (textos de la sección 1.5 y de Figma, HU-20) -->
+    <string name="eliminar_titulo">¿Eliminar anuncio?</string>
+    <string name="eliminar_texto">El anuncio \"%1$s\" dejará de ser visible para todos los usuarios. Esta acción no se puede deshacer.</string>
+    <string name="eliminar_cancelar">Cancelar</string>
+    <string name="eliminar_confirmar">Eliminar</string>
+    <string name="eliminar_eliminando">Eliminando anuncio</string>
+
     <!-- 05 · Anuncios de categoría y 05b · Sin resultados (textos de la sección 1.5 y de Figma) -->
     <string name="listado_contador">%1$d anuncios encontrados</string>
     <string name="listado_vacio">No se encontraron anuncios</string>
