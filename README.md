@@ -12,7 +12,7 @@ Proyecto del curso **Desarrollo de Aplicaciones para Dispositivos Móviles** –
 
 ## Estado
 
-🟢 **Sprint 3 terminado – versión estable v3.0.** Funcionan la cuenta, la consulta de anuncios, la búsqueda, la publicación completa y las reglas de seguridad. En el Sprint 4 siguen los filtros, Mis anuncios (editar y eliminar), el aviso sin conexión y las pruebas unitarias finales.
+🟢 **Sprint 4 terminado – versión estable v4.0.** Están listas las 22 historias: la cuenta, la consulta, la búsqueda, los filtros, la publicación completa, Mis anuncios (editar y eliminar), el aviso sin conexión, las reglas de seguridad y las pruebas unitarias. Queda el cierre: correcciones finales, video demostrativo y entrega final el 17 de diciembre.
 
 ## Funcionalidades
 
@@ -27,10 +27,10 @@ Proyecto del curso **Desarrollo de Aplicaciones para Dispositivos Móviles** –
 | Publicar un anuncio en cuatro pasos (categoría, detalles, fotos y ubicación y contacto) con validación de cada dato y pantalla de confirmación | HU-12, HU-13, HU-14 | ✅ Lista |
 | Búsqueda por título desde Inicio y dentro de cada categoría, sin distinguir mayúsculas | HU-15 | ✅ Lista |
 | Reglas de seguridad: solo usuarios con sesión ven los datos y solo el autor modifica su anuncio | HU-16 | ✅ Lista |
-| Filtros por categoría, ciudad, precio y fecha, y orden del listado | HU-17 | ⏳ Sprint 4 |
-| Mis anuncios, editar y eliminar | HU-18, HU-19, HU-20 | ⏳ Sprint 4 |
-| Aviso sin conexión a internet | HU-21 | ⏳ Sprint 4 |
-| Pruebas unitarias finales | HU-22 | ⏳ Sprint 4 |
+| Filtros por categoría, ciudad, precio y fecha, y orden del listado | HU-17 | ✅ Lista |
+| Mis anuncios, editar y eliminar | HU-18, HU-19, HU-20 | ✅ Lista |
+| Aviso sin conexión a internet | HU-21 | ✅ Lista |
+| Pruebas unitarias de las validaciones (`ValidadorTest`) | HU-22 | ✅ Lista |
 
 ## Tecnologías
 
@@ -58,12 +58,13 @@ app/src/main/java/com/univalle/clasificados/
 ├── viewmodel/   un ViewModel por pantalla
 ├── data/        repositorios (anuncios, fotos, sesión, galería y preferencias) y clientes de la nube
 ├── model/       clases de datos: Anuncio, Usuario, Categoria y Ciudad
-└── util/        validaciones, búsqueda, formato de precios y tiempo transcurrido
+└── util/        validaciones, búsqueda, filtros, revisión de la conexión, formato de precios y tiempo transcurrido
 ```
 
 - `app/src/test/`: pruebas unitarias (sin emulador).
 - `app/src/androidTest/`: pruebas de cada historia en el emulador.
 - `reglas/`: copia de las reglas de seguridad de Firestore y de Supabase Storage, con capturas del simulador de reglas como evidencia.
+- `evidencias/`: capturas del resultado de las pruebas unitarias (HU-22).
 
 ## Cómo ejecutar el proyecto
 
@@ -74,13 +75,13 @@ app/src/main/java/com/univalle/clasificados/
 
 ## Pruebas
 
-- **Sin emulador:** `./gradlew testDebugUnitTest`
-- **En el emulador:** `./gradlew connectedDebugAndroidTest`. Usan cuentas de prueba que se escriben en `local.properties` (`PRUEBA_CORREO`, `PRUEBA_CONTRASENA`, `PRUEBA2_CORREO` y `PRUEBA2_CONTRASENA`); si no están, esas pruebas se saltan.
+- **Sin emulador:** `./gradlew test` (54 pruebas unitarias; `ValidadorTest` revisa todas las validaciones de los formularios)
+- **En el emulador:** `./gradlew connectedDebugAndroidTest`. Usan cuentas de prueba que se escriben en `local.properties` (`PRUEBA_CORREO`, `PRUEBA_CONTRASENA`, `PRUEBA2_CORREO`, `PRUEBA2_CONTRASENA`, `PRUEBA3_CORREO` y `PRUEBA3_CONTRASENA`); si no están, esas pruebas se saltan.
 
 ## Forma de trabajo
 
 - Una rama por historia de usuario, unida a `desarrollo` con un pull request cuando todos sus criterios de aceptación pasan.
-- Al cerrar cada sprint, `desarrollo` se une a `main` y se marca una versión estable: **v1.0** (Sprint 1), **v2.0** (Sprint 2) y **v3.0** (Sprint 3).
+- Al cerrar cada sprint, `desarrollo` se une a `main` y se marca una versión estable: **v1.0** (Sprint 1), **v2.0** (Sprint 2), **v3.0** (Sprint 3) y **v4.0** (Sprint 4).
 - Reglas para los agentes de IA que apoyan el desarrollo: [`GUIA_DESARROLLO.md`](GUIA_DESARROLLO.md).
 
 ## Documentación del proyecto
@@ -98,5 +99,5 @@ app/src/main/java/com/univalle/clasificados/
 | Sprint 1 | 19 oct – 1 nov | 29 oct: revisión del estado | ✅ Terminado · v1.0 |
 | Sprint 2 | 2 – 15 nov | — | ✅ Terminado · v2.0 |
 | Sprint 3 | 16 – 29 nov | 19 nov: revisión del estado | ✅ Terminado · v3.0 |
-| Sprint 4 | 30 nov – 13 dic | 3 dic: revisión · 10 dic: Segunda entrega | ⏳ Pendiente |
+| Sprint 4 | 30 nov – 13 dic | 3 dic: revisión · 10 dic: Segunda entrega | ✅ Terminado · v4.0 |
 | Cierre | 14 – 17 dic | 17 dic: Entrega final | ⏳ Pendiente |
