@@ -104,7 +104,11 @@ object AnunciosDePrueba {
             )
             // Las reglas de HU-16 no dejan cambiar la fecha de un anuncio al editarlo (RN-12): el
             // anuncio «hace dos horas» cambia de fecha en cada ejecución, así que se borra y se crea.
-            if (s.fecha == null) coleccion.document(s.id).delete().await()
+            // Solo se borra si existe: las reglas no dejan borrar un documento que no existe (por ejemplo,
+            // si Oscar lo eliminó desde la app con HU-20).
+            if (s.fecha == null && coleccion.document(s.id).get(com.google.firebase.firestore.Source.SERVER).await().exists()) {
+                coleccion.document(s.id).delete().await()
+            }
             coleccion.document(s.id).set(anuncio).await()
         }
     }

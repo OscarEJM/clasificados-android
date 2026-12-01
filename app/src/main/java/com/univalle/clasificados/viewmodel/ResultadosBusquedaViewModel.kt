@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.univalle.clasificados.data.Avisos
 import com.univalle.clasificados.data.repository.AnunciosRepository
 import com.univalle.clasificados.model.Anuncio
 import com.univalle.clasificados.ui.navegacion.Rutas
@@ -87,7 +88,12 @@ class ResultadosBusquedaViewModel @JvmOverloads constructor(
                 throw e
             } catch (e: Exception) {
                 Log.e(ETIQUETA, "No se pudo buscar", e)
-                CargaAnuncios.Error
+                if (Avisos.esSinConexion(e)) {
+                    Avisos.sinConexion() // HU-21: aviso de abajo (05c).
+                    CargaAnuncios.SinConexion
+                } else {
+                    CargaAnuncios.Error
+                }
             }
             _estado.update { it.copy(carga = carga) }
         }

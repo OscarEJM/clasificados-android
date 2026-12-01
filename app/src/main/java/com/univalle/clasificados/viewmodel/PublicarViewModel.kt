@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.univalle.clasificados.data.Avisos
 import com.univalle.clasificados.data.repository.AnunciosRepository
 import com.univalle.clasificados.data.repository.AuthRepository
 import com.univalle.clasificados.data.repository.FotoParaSubir
@@ -393,7 +394,10 @@ class PublicarViewModel @JvmOverloads constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _estado.update { it.copy(errorCarga = SIN_CONEXION) }
+                // HU-21: sin internet el formulario queda vacío y el mensaje sale en el aviso de abajo.
+                val mensaje = if (Avisos.esSinConexion(e)) "" else SIN_CONEXION
+                if (mensaje.isEmpty()) Avisos.sinConexion()
+                _estado.update { it.copy(errorCarga = mensaje) }
             }
         }
     }
@@ -458,13 +462,14 @@ class PublicarViewModel @JvmOverloads constructor(
         }
     }
 
-    /** Mensaje de RN-18 si el fallo fue por falta de internet; si no, [otroFallo]. */
-    private fun mensajeDeError(e: Exception, otroFallo: String = ERROR_PUBLICAR): String {
-        val sinInternet = e is HttpRequestException ||
-            e is FirebaseNetworkException ||
-            (e is FirebaseFirestoreException && e.code == FirebaseFirestoreException.Code.UNAVAILABLE) ||
-            (e is IOException && e !is java.io.FileNotFoundException)
-        return if (sinInternet) SIN_CONEXION else otroFallo
+    /**
+     * Mensaje que va debajo de los campos, o `null` si el fallo fue por falta de internet: en ese
+     * caso el mensaje de RN-18 sale en el aviso de abajo de toda la app (HU-21 · RF-34, 05c).
+     */
+    private fun mensajeDeError(e: Exception, otroFallo: String = ERROR_PUBLICAR): String? {
+        if (!Avisos.esSinConexion(e)) return otroFallo
+        Avisos.sinConexion()
+        return null
     }
 
     /**

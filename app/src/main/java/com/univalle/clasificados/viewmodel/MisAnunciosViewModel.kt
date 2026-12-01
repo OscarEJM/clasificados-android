@@ -3,21 +3,18 @@ package com.univalle.clasificados.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.firebase.FirebaseNetworkException
-import com.google.firebase.firestore.FirebaseFirestoreException
+import com.univalle.clasificados.data.Avisos
 import com.univalle.clasificados.data.repository.AnunciosRepository
 import com.univalle.clasificados.data.repository.AuthRepository
 import com.univalle.clasificados.data.repository.FotosRepository
 import com.univalle.clasificados.model.Anuncio
 import com.univalle.clasificados.util.EnlacesFotos
-import io.github.jan.supabase.exceptions.HttpRequestException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 /**
  * Estado de la pantalla 13 · Mis anuncios.
@@ -72,7 +69,12 @@ class MisAnunciosViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.e(ETIQUETA, "No se pudieron cargar mis anuncios", e)
-                CargaAnuncios.Error
+                if (Avisos.esSinConexion(e)) {
+                    Avisos.sinConexion() // HU-21: aviso de abajo (05c).
+                    CargaAnuncios.SinConexion
+                } else {
+                    CargaAnuncios.Error
+                }
             }
             _estado.update { it.copy(carga = carga) }
         }
@@ -96,8 +98,8 @@ class MisAnunciosViewModel(
      * 2. borra el anuncio de Firestore, así deja de verse para todos de una vez;
      * 3. borra toda la carpeta de fotos, con hasta 3 intentos.
      *
-     * Si el paso 1 o el 2 fallan, el diálogo sigue abierto con el mensaje de RN-18 sin internet o
-     * [ERROR_ELIMINAR] en otro caso. Al terminar, el anuncio sale de la lista y el contador baja.
+     * Si el paso 1 o el 2 fallan sin internet, se cierra el diálogo y sale el aviso de abajo de
+     * RN-18 (HU-21); por otra razón, el diálogo sigue abierto con [ERROR_ELIMINAR]. Al terminar, el anuncio sale de la lista y el contador baja.
      */
     fun confirmarEliminar() {
         val anuncio = _estado.value.porEliminar ?: return
@@ -112,7 +114,13 @@ class MisAnunciosViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.e(ETIQUETA, "No se pudo eliminar el anuncio ${anuncio.id}", e)
-                _estado.update { it.copy(eliminando = false, errorEliminar = mensajeDeError(e)) }
+                if (Avisos.esSinConexion(e)) {
+                    // HU-21: sin internet no se borra nada; se cierra el diálogo y sale el aviso de abajo.
+                    Avisos.sinConexion()
+                    _estado.update { it.copy(eliminando = false, porEliminar = null) }
+                } else {
+                    _estado.update { it.copy(eliminando = false, errorEliminar = ERROR_ELIMINAR) }
+                }
                 return@launch
             }
             if (!fotos.borrarConReintentos(rutas)) {
@@ -124,15 +132,6 @@ class MisAnunciosViewModel(
                 actual.copy(carga = cargaDe(restantes), porEliminar = null, eliminando = false)
             }
         }
-    }
-
-    /** Mensaje de RN-18 si el fallo fue por falta de internet; si no, [ERROR_ELIMINAR]. */
-    private fun mensajeDeError(e: Exception): String {
-        val sinInternet = e is HttpRequestException ||
-            e is FirebaseNetworkException ||
-            (e is FirebaseFirestoreException && e.code == FirebaseFirestoreException.Code.UNAVAILABLE) ||
-            e is IOException
-        return if (sinInternet) PublicarViewModel.SIN_CONEXION else ERROR_ELIMINAR
     }
 
     companion object {

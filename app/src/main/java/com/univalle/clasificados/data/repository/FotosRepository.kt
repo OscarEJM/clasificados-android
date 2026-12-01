@@ -2,6 +2,7 @@ package com.univalle.clasificados.data.repository
 
 import com.univalle.clasificados.data.SupabaseCliente
 import com.univalle.clasificados.util.EnlacesFotos
+import com.univalle.clasificados.util.RedDisponible
 import io.github.jan.supabase.storage.Storage
 import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
@@ -20,7 +21,8 @@ class FotosRepository(
     private val storage: Storage = SupabaseCliente.cliente.storage
 ) {
 
-    private val bucket get() = storage.from(BUCKET)
+    /** El bucket de fotos, después de revisar que hay internet (HU-21 · RF-34, RN-18). */
+    private val bucket get() = RedDisponible.exigir().let { storage.from(BUCKET) }
 
     /**
      * Ruta de la foto número [numero] (desde 1) de un anuncio: `{autorId}/{idAnuncio}/{n}.jpg`

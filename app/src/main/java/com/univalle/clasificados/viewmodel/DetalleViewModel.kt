@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.univalle.clasificados.data.Avisos
 import com.univalle.clasificados.data.repository.AnunciosRepository
 import com.univalle.clasificados.model.Anuncio
 import com.univalle.clasificados.ui.navegacion.Rutas
@@ -28,6 +29,9 @@ sealed interface EstadoDetalle {
 
     /** No se pudo traer: mensaje de RN-18 centrado (acordado con Oscar hasta HU-21). */
     data object Error : EstadoDetalle
+
+    /** Sin internet (HU-21 · RF-34): solo la flecha atrás y el aviso de abajo de la 05c. */
+    data object SinConexion : EstadoDetalle
 }
 
 /**
@@ -68,7 +72,12 @@ class DetalleViewModel @JvmOverloads constructor(
                 throw e
             } catch (e: Exception) {
                 Log.e(ETIQUETA, "No se pudo cargar el anuncio $id", e)
-                EstadoDetalle.Error
+                if (Avisos.esSinConexion(e)) {
+                    Avisos.sinConexion() // HU-21: aviso de abajo (05c).
+                    EstadoDetalle.SinConexion
+                } else {
+                    EstadoDetalle.Error
+                }
             }
         }
     }
