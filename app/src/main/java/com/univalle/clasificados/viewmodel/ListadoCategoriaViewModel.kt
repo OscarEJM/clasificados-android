@@ -9,6 +9,8 @@ import com.univalle.clasificados.model.Anuncio
 import com.univalle.clasificados.model.Categoria
 import com.univalle.clasificados.ui.navegacion.Rutas
 import com.univalle.clasificados.util.Busqueda
+import com.univalle.clasificados.util.Filtrado
+import com.univalle.clasificados.util.FiltrosAnuncios
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,15 +37,20 @@ sealed interface CargaAnuncios {
 
 /**
  * Estado de la pantalla 05 · Anuncios de categoría.
- * @property categoria la categoría tocada; `null` si el id que llegó no existe.
+ * @property categoria la categoría que se muestra; `null` si el id que llegó no existe. Cambia si
+ * el usuario elige otra en la hoja de filtros (HU-17, aprobado por Oscar).
  * @property textoBusqueda lo escrito en el buscador; filtra la lista mientras se escribe (HU-15 · RF-17).
- * @property carga si se está cargando, si hay anuncios (ya filtrados por la búsqueda), si está
- * vacía (o la búsqueda no encontró nada) o si hubo error.
+ * @property carga si se está cargando, si hay anuncios (ya filtrados por la búsqueda y los
+ * filtros), si está vacía (o nada coincide) o si hubo error.
+ * @property filtros filtros aplicados (HU-17); solo en memoria, se pierden al salir del listado.
+ * @property hoja la hoja inferior «Filtros» abierta, o `null` si está cerrada.
  */
 data class ListadoCategoriaUiState(
     val categoria: Categoria? = null,
     val textoBusqueda: String = "",
-    val carga: CargaAnuncios = CargaAnuncios.Cargando
+    val carga: CargaAnuncios = CargaAnuncios.Cargando,
+    val filtros: FiltrosAnuncios = FiltrosAnuncios(categoria = categoria),
+    val hoja: HojaFiltrosUiState? = null
 )
 
 /**
@@ -51,12 +58,19 @@ data class ListadoCategoriaUiState(
  * RF-15, RNF-08). Lee la categoría tocada del argumento de la navegación y pide sus anuncios a
  * [AnunciosRepository], del más reciente al más antiguo.
  *
+ * Desde HU-17 · Filtrar y ordenar el listado (RF-18, RF-19, RF-20) también maneja la hoja
+ * «Filtros»: la categoría se pide a Firestore; ciudad, precio, fecha y orden se aplican aquí sobre
+ * la lista obtenida ([Filtrado]), sumados a la búsqueda por título.
+ *
  * `@JvmOverloads` crea también el constructor que solo recibe [SavedStateHandle], que es el que
  * usa Android para crear el ViewModel desde la navegación.
+ *
+ * @param reloj hora actual en milisegundos, para los filtros de fecha (se cambia en las pruebas).
  */
 class ListadoCategoriaViewModel @JvmOverloads constructor(
     estadoGuardado: SavedStateHandle,
-    private val repositorio: AnunciosRepository = AnunciosRepository()
+    private val repositorio: AnunciosRepository = AnunciosRepository(),
+    private val reloj: () -> Long = System::currentTimeMillis
 ) : ViewModel() {
 
     /** Estado interno que solo este ViewModel puede cambiar. */
@@ -80,12 +94,13 @@ class ListadoCategoriaViewModel @JvmOverloads constructor(
             _estado.update { it.copy(carga = CargaAnuncios.Vacio) }
             return
         }
+        todos = null
         _estado.update { it.copy(carga = CargaAnuncios.Cargando) }
         viewModelScope.launch {
             val carga = try {
                 val anuncios = repositorio.anunciosDeCategoria(categoria.id)
                 todos = anuncios
-                filtrar(anuncios, _estado.value.textoBusqueda)
+                filtrar(anuncios, _estado.value)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -103,16 +118,58 @@ class ListadoCategoriaViewModel @JvmOverloads constructor(
      * se vuelve a consultar a Firestore. Al borrar el texto vuelve la lista completa.
      */
     fun alCambiarBusqueda(valor: String) = _estado.update { actual ->
-        val anuncios = todos
-        if (anuncios == null) actual.copy(textoBusqueda = valor)
-        else actual.copy(textoBusqueda = valor, carga = filtrar(anuncios, valor))
+        val conTexto = actual.copy(textoBusqueda = valor)
+        val anuncios = todos ?: return@update conTexto
+        conTexto.copy(carga = filtrar(anuncios, conTexto))
     }
 
-    /** Resultado de la búsqueda: la 05b «No se encontraron anuncios» si nada coincide (RF-15). */
-    private fun filtrar(anuncios: List<Anuncio>, texto: String): CargaAnuncios {
-        val encontrados = Busqueda.filtrar(anuncios, texto)
-        return if (encontrados.isEmpty()) CargaAnuncios.Vacio else CargaAnuncios.ConResultados(encontrados)
+    // --- Hoja «Filtros» (HU-17 · Filtrar y ordenar el listado) ---
+
+    /** El ícono de filtros: abre la hoja con los filtros que están aplicados. */
+    fun abrirFiltros() = _estado.update { it.copy(hoja = HojaFiltrosUiState(it.filtros)) }
+
+    /** Se cerró la hoja sin aplicar: el listado no cambia. */
+    fun cerrarFiltros() = _estado.update { it.copy(hoja = null) }
+
+    /** El usuario cambió algo en la hoja; el error del precio se borra al cambiar el borrador. */
+    fun cambiarBorrador(borrador: FiltrosAnuncios) =
+        _estado.update { actual -> actual.copy(hoja = actual.hoja?.copy(borrador = borrador, errorPrecio = null)) }
+
+    /**
+     * «Limpiar» (RF-20): categoría actual, «Todas las ciudades», precios vacíos, «Cualquier fecha»
+     * y «Más recientes primero». Solo cambia la hoja; el listado cambia al aplicar.
+     */
+    fun limpiarFiltros() = cambiarBorrador(FiltrosAnuncios(categoria = _estado.value.categoria))
+
+    /**
+     * «Aplicar filtros» (RF-18): si el precio mínimo es mayor que el máximo, muestra el mensaje
+     * de la 06b y no cambia nada (RF-19). Si no, cierra la hoja y actualiza el listado y el
+     * contador. Si se eligió otra categoría, el listado pasa a esa categoría y la pide a Firestore.
+     */
+    fun aplicarFiltros() {
+        val hoja = _estado.value.hoja ?: return
+        val borrador = hoja.borrador
+        val error = Filtrado.validarRangoPrecio(borrador.precioMinimo, borrador.precioMaximo)
+        if (error != null) {
+            _estado.update { it.copy(hoja = hoja.copy(errorPrecio = error)) }
+            return
+        }
+        val cambioCategoria = borrador.categoria != null && borrador.categoria != _estado.value.categoria
+        _estado.update { actual ->
+            val nuevo = actual.copy(
+                filtros = borrador,
+                hoja = null,
+                categoria = borrador.categoria ?: actual.categoria
+            )
+            val anuncios = todos
+            if (cambioCategoria || anuncios == null) nuevo else nuevo.copy(carga = filtrar(anuncios, nuevo))
+        }
+        if (cambioCategoria) cargar()
     }
+
+    /** Búsqueda por título y filtros juntos (aprobado por Oscar); sin resultados, la 05b (RF-15). */
+    private fun filtrar(anuncios: List<Anuncio>, estado: ListadoCategoriaUiState): CargaAnuncios =
+        cargaDe(Filtrado.aplicar(Busqueda.filtrar(anuncios, estado.textoBusqueda), estado.filtros, reloj()))
 
     private companion object {
         const val ETIQUETA = "ListadoCategoria"

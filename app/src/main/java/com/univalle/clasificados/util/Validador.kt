@@ -137,6 +137,9 @@ object Validador {
         else -> null
     }
 
+    /** Mensaje exacto de la sección 1.5 para el rango de precio de los filtros (HU-17 · RF-19). */
+    const val PRECIO_RANGO_INVALIDO = "El precio mínimo no puede ser mayor que el máximo"
+
     /**
      * Deja en el campo de precio solo los dígitos y como máximo [MAXIMO_DIGITOS_PRECIO]: así el
      * campo solo acepta números enteros aunque se pegue otro texto (RF-23).

@@ -5,8 +5,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.univalle.clasificados.data.repository.AnunciosRepository
+import com.univalle.clasificados.model.Anuncio
 import com.univalle.clasificados.ui.navegacion.Rutas
 import com.univalle.clasificados.util.Busqueda
+import com.univalle.clasificados.util.Filtrado
+import com.univalle.clasificados.util.FiltrosAnuncios
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,10 +21,14 @@ import kotlinx.coroutines.launch
  * Estado de la pantalla 03b · Resultados de búsqueda.
  * @property texto lo escrito en el buscador de la 03b; empieza con lo buscado en Inicio.
  * @property carga circulito, resultados, «No se encontraron anuncios» (RF-15) o sin conexión.
+ * @property filtros filtros aplicados (HU-17); la categoría empieza en «Todas las categorías».
+ * @property hoja la hoja inferior «Filtros» abierta, o `null` si está cerrada.
  */
 data class ResultadosBusquedaUiState(
     val texto: String = "",
-    val carga: CargaAnuncios = CargaAnuncios.Cargando
+    val carga: CargaAnuncios = CargaAnuncios.Cargando,
+    val filtros: FiltrosAnuncios = FiltrosAnuncios(),
+    val hoja: HojaFiltrosUiState? = null
 )
 
 /**
@@ -29,12 +36,19 @@ data class ResultadosBusquedaUiState(
  * Lee lo buscado del argumento de la navegación, trae todos los anuncios (más recientes primero,
  * RN-13) y se queda solo con los que tienen el texto en el título, sin distinguir mayúsculas.
  *
+ * Desde HU-17 · Filtrar y ordenar el listado (RF-18 a RF-20) también maneja la hoja «Filtros»:
+ * aquí la categoría empieza en «Todas las categorías» y, si se elige una, quedan solo los
+ * resultados de esa categoría (aprobado por Oscar). Todos los filtros se aplican en la app.
+ *
  * `@JvmOverloads` crea también el constructor que solo recibe [SavedStateHandle], que es el que
  * usa Android para crear el ViewModel desde la navegación.
+ *
+ * @param reloj hora actual en milisegundos, para los filtros de fecha.
  */
 class ResultadosBusquedaViewModel @JvmOverloads constructor(
     estadoGuardado: SavedStateHandle,
-    private val repositorio: AnunciosRepository = AnunciosRepository()
+    private val repositorio: AnunciosRepository = AnunciosRepository(),
+    private val reloj: () -> Long = System::currentTimeMillis
 ) : ViewModel() {
 
     /** Estado interno que solo este ViewModel puede cambiar. */
@@ -45,6 +59,9 @@ class ResultadosBusquedaViewModel @JvmOverloads constructor(
     /** Estado de solo lectura que la pantalla observa con collectAsStateWithLifecycle(). */
     val estado: StateFlow<ResultadosBusquedaUiState> = _estado.asStateFlow()
 
+    /** Los anuncios que coinciden con lo buscado, antes de aplicar los filtros; `null` si aún no hay. */
+    private var encontrados: List<Anuncio>? = null
+
     init {
         buscar()
     }
@@ -53,8 +70,9 @@ class ResultadosBusquedaViewModel @JvmOverloads constructor(
     fun alCambiarTexto(valor: String) = _estado.update { it.copy(texto = valor) }
 
     /**
-     * Trae los anuncios y los filtra por título. Cualquier fallo se muestra como falta de conexión
-     * (RN-18). Con el buscador vacío o solo espacios no hace nada (aprobado por Oscar).
+     * Trae los anuncios y los filtra por título y por los filtros aplicados. Cualquier fallo se
+     * muestra como falta de conexión (RN-18). Con el buscador vacío o solo espacios no hace nada
+     * (aprobado por Oscar).
      */
     fun buscar() {
         val texto = _estado.value.texto
@@ -62,8 +80,9 @@ class ResultadosBusquedaViewModel @JvmOverloads constructor(
         _estado.update { it.copy(carga = CargaAnuncios.Cargando) }
         viewModelScope.launch {
             val carga = try {
-                val encontrados = Busqueda.filtrar(repositorio.todosLosAnuncios(), texto)
-                if (encontrados.isEmpty()) CargaAnuncios.Vacio else CargaAnuncios.ConResultados(encontrados)
+                val coincidencias = Busqueda.filtrar(repositorio.todosLosAnuncios(), texto)
+                encontrados = coincidencias
+                cargaDe(Filtrado.aplicar(coincidencias, _estado.value.filtros, reloj()))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -71,6 +90,40 @@ class ResultadosBusquedaViewModel @JvmOverloads constructor(
                 CargaAnuncios.Error
             }
             _estado.update { it.copy(carga = carga) }
+        }
+    }
+
+    // --- Hoja «Filtros» (HU-17 · Filtrar y ordenar el listado) ---
+
+    /** El ícono de filtros: abre la hoja con los filtros que están aplicados. */
+    fun abrirFiltros() = _estado.update { it.copy(hoja = HojaFiltrosUiState(it.filtros)) }
+
+    /** Se cerró la hoja sin aplicar: el listado no cambia. */
+    fun cerrarFiltros() = _estado.update { it.copy(hoja = null) }
+
+    /** El usuario cambió algo en la hoja; el error del precio se borra al cambiar el borrador. */
+    fun cambiarBorrador(borrador: FiltrosAnuncios) =
+        _estado.update { actual -> actual.copy(hoja = actual.hoja?.copy(borrador = borrador, errorPrecio = null)) }
+
+    /** «Limpiar» (RF-20): aquí la categoría por defecto es «Todas las categorías». */
+    fun limpiarFiltros() = cambiarBorrador(FiltrosAnuncios())
+
+    /**
+     * «Aplicar filtros» (RF-18): con el precio mínimo mayor que el máximo muestra el mensaje de
+     * la 06b y no cambia nada (RF-19); si no, cierra la hoja y actualiza los resultados.
+     */
+    fun aplicarFiltros() {
+        val hoja = _estado.value.hoja ?: return
+        val borrador = hoja.borrador
+        val error = Filtrado.validarRangoPrecio(borrador.precioMinimo, borrador.precioMaximo)
+        if (error != null) {
+            _estado.update { it.copy(hoja = hoja.copy(errorPrecio = error)) }
+            return
+        }
+        _estado.update { actual ->
+            val nuevo = actual.copy(filtros = borrador, hoja = null)
+            val lista = encontrados ?: return@update nuevo
+            nuevo.copy(carga = cargaDe(Filtrado.aplicar(lista, borrador, reloj())))
         }
     }
 
