@@ -94,6 +94,16 @@ class AnunciosRepository(
     }
 
     /**
+     * Borra un anuncio (HU-20 · Eliminar un anuncio; RF-30). Las reglas de HU-16 solo dejan hacerlo
+     * al autor (RNF-16). Con una transacción, sin internet falla de una vez y no queda un borrado
+     * pendiente que se haga más tarde.
+     */
+    suspend fun borrar(id: String) {
+        val referencia = db.collection(COLECCION_ANUNCIOS).document(id)
+        db.runTransaction { transaccion -> transaccion.delete(referencia) }.await()
+    }
+
+    /**
      * Guarda los cambios de un anuncio (HU-19 · Editar un anuncio; RF-29). Solo cambia los datos
      * que se editan: el autor (RN-05) y la fecha de publicación (RN-12) no se tocan, y las reglas
      * de HU-16 solo dejan hacerlo al autor (RNF-16). Se usa una transacción por la misma razón que

@@ -5,6 +5,8 @@ import com.univalle.clasificados.util.EnlacesFotos
 import io.github.jan.supabase.storage.Storage
 import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 /**
  * Una foto lista para subir (HU-14).
@@ -79,6 +81,38 @@ class FotosRepository(
         runCatching { bucket.delete(rutas) }
     }
 
+    // --- Eliminar un anuncio (HU-20 · Eliminar un anuncio; RF-30, RN-16) ---
+
+    /**
+     * Todas las fotos guardadas en la carpeta `{autorId}/{anuncioId}` del bucket, incluidas las
+     * que hubieran quedado de ediciones anteriores. Sirve también para comprobar, antes de borrar
+     * nada, que Supabase responde: si no hay conexión, lanza el error y no se borra el anuncio.
+     */
+    suspend fun rutasDeCarpeta(autorId: String, anuncioId: String): List<String> {
+        val carpeta = "$autorId/$anuncioId"
+        return bucket.list(carpeta).map { "$carpeta/${it.name}" }
+    }
+
+    /**
+     * Borra esas fotos; si falla, lo intenta de nuevo hasta [intentos] veces con una pausa corta
+     * (aprobado por Oscar: las fotos de un anuncio eliminado también se deben borrar).
+     * @return `true` si quedaron borradas.
+     */
+    suspend fun borrarConReintentos(rutas: List<String>, intentos: Int = 3): Boolean {
+        if (rutas.isEmpty()) return true
+        repeat(intentos) { intento ->
+            try {
+                bucket.delete(rutas)
+                return true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (intento < intentos - 1) delay(PAUSA_REINTENTO_MS)
+            }
+        }
+        return false
+    }
+
     // --- Funciones de prueba de conexión (HU-02). Escriben y leen en la carpeta «pruebas/». ---
 
     /** Sube una imagen PNG de prueba y devuelve su URL pública. */
@@ -95,6 +129,8 @@ class FotosRepository(
 
     companion object {
         const val BUCKET = "anuncios-fotos"
+        /** Pausa entre intentos al borrar las fotos de un anuncio eliminado. */
+        private const val PAUSA_REINTENTO_MS = 1_000L
         private const val RUTA_PRUEBA = "pruebas/prueba.png"
     }
 }
