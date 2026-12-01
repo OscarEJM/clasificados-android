@@ -51,16 +51,6 @@ object Filtrado {
     private const val MILIS_POR_HORA = 60L * 60 * 1000
 
     /**
-     * RF-19: el precio mínimo no puede ser mayor que el máximo. Si alguno está vacío no hay error.
-     * @return el mensaje de la sección 1.5, o `null` si el rango es válido.
-     */
-    fun validarRangoPrecio(minimo: String, maximo: String): String? {
-        val min = minimo.toLongOrNull() ?: return null
-        val max = maximo.toLongOrNull() ?: return null
-        return if (min > max) Validador.PRECIO_RANGO_INVALIDO else null
-    }
-
-    /**
      * Los anuncios que cumplen los filtros, en el orden elegido.
      * @param ahoraMillis la hora actual, para calcular «Últimas 24 horas», «Última semana» (7 días)
      * y «Último mes» (30 días). Un anuncio sin fecha todavía (recién publicado) cuenta como de ahora.

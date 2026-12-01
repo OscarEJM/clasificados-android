@@ -11,6 +11,7 @@ import com.univalle.clasificados.ui.navegacion.Rutas
 import com.univalle.clasificados.util.Busqueda
 import com.univalle.clasificados.util.Filtrado
 import com.univalle.clasificados.util.FiltrosAnuncios
+import com.univalle.clasificados.util.Validador
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -121,7 +122,7 @@ class ResultadosBusquedaViewModel @JvmOverloads constructor(
     fun aplicarFiltros() {
         val hoja = _estado.value.hoja ?: return
         val borrador = hoja.borrador
-        val error = Filtrado.validarRangoPrecio(borrador.precioMinimo, borrador.precioMaximo)
+        val error = Validador.validarRangoPrecio(borrador.precioMinimo, borrador.precioMaximo)
         if (error != null) {
             _estado.update { it.copy(hoja = hoja.copy(errorPrecio = error)) }
             return

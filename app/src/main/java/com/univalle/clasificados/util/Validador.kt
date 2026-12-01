@@ -141,6 +141,19 @@ object Validador {
     const val PRECIO_RANGO_INVALIDO = "El precio mínimo no puede ser mayor que el máximo"
 
     /**
+     * RF-19: el precio mínimo no puede ser mayor que el máximo. Si alguno está vacío no hay error,
+     * porque vacío significa «sin límite»; el mismo valor en los dos es válido (el rango incluye
+     * los extremos). Estaba en [Filtrado] y pasó aquí en HU-22 para tener todas las validaciones
+     * juntas (aprobado por Oscar).
+     * @return el mensaje de la sección 1.5, o `null` si el rango es válido.
+     */
+    fun validarRangoPrecio(minimo: String, maximo: String): String? {
+        val min = minimo.toLongOrNull() ?: return null
+        val max = maximo.toLongOrNull() ?: return null
+        return if (min > max) PRECIO_RANGO_INVALIDO else null
+    }
+
+    /**
      * Deja en el campo de precio solo los dígitos y como máximo [MAXIMO_DIGITOS_PRECIO]: así el
      * campo solo acepta números enteros aunque se pegue otro texto (RF-23).
      */
