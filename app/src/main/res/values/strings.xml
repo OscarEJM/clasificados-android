@@ -45,6 +45,20 @@
     <!-- 03b · Resultados de búsqueda (texto de Figma, HU-15) -->
     <string name="busqueda_titulo">Resultados de búsqueda</string>
 
+    <!-- 06 y 06b · Hoja inferior de filtros (textos de Figma, RN-15 y sección 1.5) -->
+    <string name="filtros_titulo">Filtros</string>
+    <string name="filtros_limpiar">Limpiar</string>
+    <string name="filtros_categoria">Categoría</string>
+    <string name="filtros_todas_categorias">Todas las categorías</string>
+    <string name="filtros_ubicacion">Ubicación</string>
+    <string name="filtros_todas_ciudades">Todas las ciudades</string>
+    <string name="filtros_precio">Precio (COP)</string>
+    <string name="filtros_precio_minimo">Mín</string>
+    <string name="filtros_precio_maximo">Máx</string>
+    <string name="filtros_fecha">Fecha de publicación</string>
+    <string name="filtros_orden">Ordenar por</string>
+    <string name="filtros_aplicar">Aplicar filtros</string>
+
     <!-- 05 · Anuncios de categoría y 05b · Sin resultados (textos de la sección 1.5 y de Figma) -->
     <string name="listado_contador">%1$d anuncios encontrados</string>
     <string name="listado_vacio">No se encontraron anuncios</string>

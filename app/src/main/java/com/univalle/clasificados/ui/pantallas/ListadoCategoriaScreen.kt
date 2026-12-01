@@ -28,6 +28,7 @@ import com.univalle.clasificados.ui.componentes.EspacioBotonPublicar
 import com.univalle.clasificados.ui.componentes.EstadoCargando
 import com.univalle.clasificados.ui.componentes.EstadoSinConexion
 import com.univalle.clasificados.ui.componentes.EstadoSinResultados
+import com.univalle.clasificados.ui.componentes.HojaFiltros
 import com.univalle.clasificados.ui.componentes.TarjetaAnuncio
 import com.univalle.clasificados.ui.theme.ClasificadosTheme
 import com.univalle.clasificados.viewmodel.CargaAnuncios
@@ -42,8 +43,8 @@ const val TARJETA_ANUNCIO = "tarjeta_anuncio"
 /**
  * Pantalla 05 · Anuncios de categoría (HU-07 · Ver los anuncios de una categoría, RF-12, RF-15).
  *
- * Arriba: flecha atrás, nombre de la categoría y el ícono de filtros (se ve, pero los filtros
- * llegan en HU-17). Debajo: el buscador, que filtra por título dentro de la categoría mientras
+ * Arriba: flecha atrás, nombre de la categoría y el ícono de filtros, que abre la hoja inferior
+ * «Filtros» (HU-17 · Filtrar y ordenar el listado; pantallas 06 y 06b). Debajo: el buscador, que filtra por título dentro de la categoría mientras
  * se escribe (HU-15 · RF-17), «N anuncios
  * encontrados» y los anuncios en dos por renglón, del más reciente al más antiguo. Tocar una
  * tarjeta abre su detalle (HU-08).
@@ -67,16 +68,28 @@ fun ListadoCategoriaScreen(
         alCambiarBusqueda = viewModel::alCambiarBusqueda,
         carga = estado.carga,
         alVolver = alVolver,
-        alAbrirAnuncio = alAbrirAnuncio
+        alAbrirAnuncio = alAbrirAnuncio,
+        alAbrirFiltros = viewModel::abrirFiltros
     )
+    estado.hoja?.let { hoja ->
+        HojaFiltros(
+            hoja = hoja,
+            conTodasLasCategorias = false,
+            alCambiar = viewModel::cambiarBorrador,
+            alLimpiar = viewModel::limpiarFiltros,
+            alAplicar = viewModel::aplicarFiltros,
+            alCerrar = viewModel::cerrarFiltros
+        )
+    }
 }
 
 /**
  * Diseño compartido por la pantalla 05 · Anuncios de categoría y la 03b · Resultados de búsqueda
  * (HU-15), que en Figma son iguales salvo el título: barra superior con flecha atrás, título e
- * ícono de filtros (llegan en HU-17), buscador, «N anuncios encontrados» y la cuadrícula de dos
+ * ícono de filtros (abre la hoja «Filtros», HU-17), buscador, «N anuncios encontrados» y la cuadrícula de dos
  * por renglón; o el circulito, la 05b «No se encontraron anuncios» o el mensaje de RN-18.
  *
+ * @param alAbrirFiltros el ícono de filtros: abre la hoja inferior «Filtros» (HU-17).
  * @param alBuscar lupa del teclado; `null` si el buscador filtra mientras se escribe (05).
  */
 @Composable
@@ -87,6 +100,7 @@ internal fun ListadoAnuncios(
     carga: CargaAnuncios,
     alVolver: () -> Unit,
     alAbrirAnuncio: (Anuncio) -> Unit,
+    alAbrirFiltros: () -> Unit,
     alBuscar: (() -> Unit)? = null
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -96,7 +110,7 @@ internal fun ListadoAnuncios(
             accion = AccionBarra(
                 icono = R.drawable.ic_filtros,
                 descripcion = stringResource(R.string.accion_filtros),
-                alTocar = {} // Los filtros se conectan en HU-17 (acordado con Oscar).
+                alTocar = alAbrirFiltros
             )
         )
         Buscador(
