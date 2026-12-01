@@ -56,17 +56,19 @@ const val CUADRICULA_MIS_ANUNCIOS = "cuadricula_mis_anuncios"
  * Arriba «Mis anuncios» (18 sp, sin flecha atrás: es una pestaña). Debajo «Tienes N anuncios
  * publicados» y los anuncios del usuario con sesión en dos por renglón, cada uno con la tarjeta
  * de siempre y, debajo, los botones «Editar» (azul) y «Eliminar» (rojo). Tocar la tarjeta abre
- * su detalle. Los botones se ven como en Figma pero se conectan en HU-19 y HU-20 (acordado con
- * Oscar).
+ * su detalle. «Editar» abre el formulario de Editar (HU-19); «Eliminar» se conecta en HU-20
+ * (acordado con Oscar).
  *
  * Otros estados: circulito azul mientras carga, la 13b «Aún no has publicado anuncios» y el
  * mensaje de RN-18 sin internet. La lista se vuelve a pedir cada vez que se abre la pestaña.
  *
  * @param alAbrirAnuncio abre la pantalla 07 · Detalle del anuncio tocado.
+ * @param alEditar «Editar»: abre el formulario de Editar con ese anuncio (HU-19).
  */
 @Composable
 fun MisAnunciosScreen(
     alAbrirAnuncio: (Anuncio) -> Unit,
+    alEditar: (Anuncio) -> Unit = {},
     viewModel: MisAnunciosViewModel = viewModel()
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
@@ -123,7 +125,7 @@ fun MisAnunciosScreen(
                                     texto = stringResource(R.string.mis_anuncios_editar),
                                     icono = R.drawable.ic_editar,
                                     color = MaterialTheme.colorScheme.primary,
-                                    alTocar = {}, // Se conecta en HU-19 · Editar (acordado con Oscar).
+                                    alTocar = { alEditar(anuncio) },
                                     modifier = Modifier.weight(1f)
                                 )
                                 BotonAccion(
