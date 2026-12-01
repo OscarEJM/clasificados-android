@@ -5,7 +5,6 @@ import com.univalle.clasificados.model.Anuncio
 import com.univalle.clasificados.model.Categoria
 import com.univalle.clasificados.model.Ciudad
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import java.util.Date
 
@@ -39,15 +38,7 @@ class FiltradoTest {
         assertEquals(listOf(tulua), Filtrado.aplicar(todos, FiltrosAnuncios(ciudad = Ciudad.TULUA), ahora))
     }
 
-    /** Criterio 3: mínimo mayor que máximo da el mensaje de la 1.5; los demás casos son válidos. */
-    @Test
-    fun validaRangoDePrecio() {
-        assertEquals(Validador.PRECIO_RANGO_INVALIDO, Filtrado.validarRangoPrecio("500000", "100000"))
-        assertNull(Filtrado.validarRangoPrecio("100000", "500000"))
-        assertNull(Filtrado.validarRangoPrecio("100000", "100000"))
-        assertNull(Filtrado.validarRangoPrecio("", "100000"))
-        assertNull(Filtrado.validarRangoPrecio("500000", ""))
-    }
+    // El rango de precio (RF-19) se prueba en ValidadorTest desde HU-22.
 
     /** El rango de precio incluye los extremos; un campo vacío no pone límite. */
     @Test
