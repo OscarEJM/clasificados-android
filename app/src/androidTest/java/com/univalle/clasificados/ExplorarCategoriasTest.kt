@@ -34,11 +34,12 @@ class ExplorarCategoriasTest {
     val compose = createComposeRule()
 
     /**
-     * Criterio 1: Inicio muestra el buscador y seis tarjetas en tres renglones de dos:
+     * Criterio 1: Inicio muestra el buscador y seis tarjetas. Desde HU-24 · Nuevo encabezado y
+     * mosaico de categorías en Inicio son dos renglones de tres (antes tres renglones de dos):
      * Empleos, Vivienda, Servicios, Comunidad, Vehículos y «Más categorías».
      */
     @Test
-    fun inicio_muestraBuscadorYSeisTarjetasDosPorRenglon() {
+    fun inicio_muestraBuscadorYSeisTarjetasTresPorRenglon() {
         compose.setContent { ClasificadosTheme { InicioScreen(alAbrirCategoria = {}, alVerTodas = {}) } }
 
         compose.onNode(hasSetTextAction()).assertExists()
@@ -47,15 +48,17 @@ class ExplorarCategoriasTest {
         nombres.forEach { compose.onNodeWithText(it).assertExists() }
         compose.onNodeWithText("Tecnología").assertDoesNotExist()
 
-        // Dos por renglón: cada pareja está a la misma altura y en columnas distintas.
-        nombres.chunked(2).forEach { (izquierda, derecha) ->
+        // Tres por renglón (HU-24): cada trío está a la misma altura y en columnas distintas.
+        nombres.chunked(3).forEach { (izquierda, centro, derecha) ->
             val a = compose.onNodeWithText(izquierda).getBoundsInRoot()
             val b = compose.onNodeWithText(derecha).getBoundsInRoot()
+            val c = compose.onNodeWithText(centro).getBoundsInRoot()
+            assertEquals(a.top, c.top)
             assertEquals(a.top, b.top)
-            assertTrue(a.left < b.left)
+            assertTrue(a.left < c.left && c.left < b.left)
         }
         val renglon1 = compose.onNodeWithText("Empleos").getBoundsInRoot().top
-        val renglon2 = compose.onNodeWithText("Servicios").getBoundsInRoot().top
+        val renglon2 = compose.onNodeWithText("Comunidad").getBoundsInRoot().top
         assertNotEquals(renglon1, renglon2)
     }
 
