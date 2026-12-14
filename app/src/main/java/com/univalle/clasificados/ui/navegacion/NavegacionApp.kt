@@ -136,7 +136,8 @@ fun NavegacionApp(sesionViewModel: SesionViewModel = viewModel()) {
                     InicioScreen(
                         alAbrirCategoria = { navController.navigate(Rutas.listado(it.id)) },
                         alVerTodas = { navController.navigate(Rutas.TODAS_CATEGORIAS) },
-                        alBuscar = { navController.navigate(Rutas.busqueda(it)) }
+                        alBuscar = { navController.navigate(Rutas.busqueda(it)) },
+                        alAbrirAnuncio = { navController.navigate(Rutas.detalle(it.id)) }
                     )
                 }
             }

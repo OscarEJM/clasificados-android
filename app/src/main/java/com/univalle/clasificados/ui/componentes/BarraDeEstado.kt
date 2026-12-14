@@ -19,14 +19,18 @@ private var pantallasConIconosClaros = 0
  * Pone blancos los íconos de la barra de estado mientras se ve una pantalla con fondo azul detrás
  * de ella (00 · Bienvenida, HU-03, y el encabezado de Inicio, HU-24). Cuando ya no queda ninguna de
  * esas pantallas, los íconos vuelven al color del tema: oscuros en claro y blancos en oscuro.
+ *
+ * @param activo `false` cuando el fondo azul ya no está detrás de la barra de estado, por ejemplo
+ * cuando el encabezado de Inicio subió al desplazarse (HU-25): los íconos vuelven al color del tema.
  */
 @Composable
-fun IconosClarosEnBarraDeEstado() {
+fun IconosClarosEnBarraDeEstado(activo: Boolean = true) {
     val vista = LocalView.current
     if (vista.isInEditMode) return
     val oscuro = ClasificadosTheme.colores.oscuro
-    DisposableEffect(vista, oscuro) {
-        val ventana = (vista.context as? Activity)?.window ?: return@DisposableEffect onDispose { }
+    DisposableEffect(vista, oscuro, activo) {
+        val ventana = (vista.context as? Activity)?.window
+        if (!activo || ventana == null) return@DisposableEffect onDispose { }
         val controlador = WindowCompat.getInsetsController(ventana, vista)
         pantallasConIconosClaros++
         controlador.isAppearanceLightStatusBars = false

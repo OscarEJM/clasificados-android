@@ -21,7 +21,10 @@ import com.univalle.clasificados.ui.componentes.BotonPublicar
 import com.univalle.clasificados.ui.pantallas.AltoDesvanecidoInicio
 import com.univalle.clasificados.ui.pantallas.CAPA_DESVANECIDA_INICIO
 import com.univalle.clasificados.ui.pantallas.CUADRICULA_INICIO
-import com.univalle.clasificados.ui.pantallas.InicioScreen
+import com.univalle.clasificados.model.Anuncio
+import com.univalle.clasificados.ui.pantallas.InicioContenido
+import com.univalle.clasificados.viewmodel.EstadoRecientes
+import com.univalle.clasificados.viewmodel.InicioUiState
 import com.univalle.clasificados.ui.theme.ClasificadosTheme
 import com.univalle.clasificados.ui.theme.FondoClaro
 import com.univalle.clasificados.ui.theme.FondoOscuro
@@ -44,12 +47,25 @@ class SepararBotonPublicarTest {
     @get:Rule
     val compose = createComposeRule()
 
+    /** Anuncios de ejemplo de «Anuncios recientes» (HU-25), para que haya contenido bajo la capa. */
+    private val anunciosDeEjemplo = (1..4).map { Anuncio(id = "e$it", titulo = "Anuncio de ejemplo $it", precio = 1000L * it, ciudad = "Tuluá") }
+
+    /**
+     * Índice del último elemento de la cuadrícula: encabezado (0), «Categorías» (1), 5 categorías
+     * (2 a 6), «Más categorías» (7), «Anuncios recientes» (8) y los 4 anuncios (9 a 12).
+     */
+    private val ultimoIndice = 12
+
     /** Arma Inicio con el botón «Publicar» flotando encima, en tema claro u oscuro. */
     private fun mostrarInicio(oscuro: Boolean = false, alPublicar: () -> Unit = {}) {
         compose.setContent {
             ClasificadosTheme(darkTheme = oscuro) {
                 Box(Modifier.fillMaxWidth().height(480.dp)) {
-                    InicioScreen(alAbrirCategoria = {}, alVerTodas = {})
+                    // Desde HU-25 Inicio tiene «Anuncios recientes»: se usan 4 anuncios de ejemplo, sin la nube.
+                    InicioContenido(
+                        estado = InicioUiState(recientes = EstadoRecientes.ConAnuncios(anunciosDeEjemplo)),
+                        alCambiarBusqueda = {}, alAbrirCategoria = {}, alVerTodas = {}
+                    )
                     Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp)) {
                         BotonPublicar(alTocar = alPublicar)
                     }
@@ -80,9 +96,9 @@ class SepararBotonPublicarTest {
     fun alFinal_elUltimoElementoQuedaCompletoEncimaDeLaCapa() {
         mostrarInicio()
 
-        compose.onNodeWithTag(CUADRICULA_INICIO).performScrollToIndex(6) // último elemento: se desplaza hasta el final
+        compose.onNodeWithTag(CUADRICULA_INICIO).performScrollToIndex(ultimoIndice) // último anuncio: se desplaza hasta el final
         compose.waitForIdle()
-        val ultimo = compose.onNodeWithText("Más categorías").getBoundsInRoot()
+        val ultimo = compose.onNodeWithText("Anuncio de ejemplo 4").getBoundsInRoot()
         val capa = compose.onNodeWithTag(CAPA_DESVANECIDA_INICIO).getBoundsInRoot()
         val publicar = compose.onNodeWithText("Publicar").getBoundsInRoot()
 

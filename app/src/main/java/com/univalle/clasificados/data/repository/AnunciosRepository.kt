@@ -5,6 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import com.univalle.clasificados.model.Anuncio
+import com.univalle.clasificados.util.LIMITE_RECIENTES
 import com.univalle.clasificados.util.RedDisponible
 import kotlinx.coroutines.tasks.await
 
@@ -48,6 +49,21 @@ class AnunciosRepository(
     suspend fun todosLosAnuncios(): List<Anuncio> =
         anunciosEnLaNube()
             .orderBy(CAMPO_FECHA, Query.Direction.DESCENDING)
+            .get(Source.SERVER)
+            .await()
+            .toObjects(Anuncio::class.java)
+
+    /**
+     * Los [limite] anuncios más recientes de todas las categorías para la sección «Anuncios recientes»
+     * de Inicio (HU-25 · Ver anuncios recientes en Inicio, RF-35, RN-13). Firestore ordena por fecha
+     * y corta en [limite], así no se descargan todos. Ordenar por un solo campo no necesita índice
+     * compuesto. Se pide al servidor por la misma razón que [anunciosDeCategoria]: sin internet debe
+     * dar error y no una lista vacía (RF-34).
+     */
+    suspend fun anunciosRecientes(limite: Int = LIMITE_RECIENTES): List<Anuncio> =
+        anunciosEnLaNube()
+            .orderBy(CAMPO_FECHA, Query.Direction.DESCENDING)
+            .limit(limite.toLong())
             .get(Source.SERVER)
             .await()
             .toObjects(Anuncio::class.java)
