@@ -108,6 +108,9 @@ Si la función devolviera otra cosa, la prueba fallaría y Gradle la marcaría e
 | `HU-26/2026-12-13-01b-terminal-pruebas.png` | La misma ejecución más arriba: cada prueba con PASSED (por ejemplo las de `ValidadorTest`) |
 | `HU-26/2026-12-13-02-reporte-resumen.png` | El reporte: 62 pruebas, 0 fallidas, 100 %, el detalle por clase y la fecha de generación |
 | `HU-26/2026-12-13-03-reporte-recientestest.png` | El detalle de `RecientesTest` (HU-25): sus 5 pruebas en verde |
+| `HU-26/2026-12-13-04-diagrama-como-se-ejecutan-las-pruebas.png` | Diagrama de flujo: qué pasa desde que se escribe `.\gradlew test` hasta el resultado (para explicar las pruebas sin mostrar código) |
+| `HU-26/2026-12-13-05-diagrama-ejemplo-prueba-del-correo.png` | Diagrama de flujo del ejemplo del correo de `ValidadorTest`: caso válido «ana@mail.com» y caso inválido «anamail.com» |
+| `HU-26/2026-12-13-06-diagrama-ejemplo-anuncios-recientes.png` | Diagrama de flujo del ejemplo de `RecientesTest` (HU-25): 15 anuncios desordenados quedan en los 10 más recientes y en orden |
 | `HU-22/` | Las capturas de la historia HU-22 (54 pruebas en ese momento) |
 
 Para que el reporte y la terminal funcionen así, `app/build.gradle.kts` tiene una configuración de HU-26: las pruebas se ejecutan siempre, aunque nada haya cambiado, y la terminal muestra cada una con su resultado y el total. No cambia ninguna prueba ni la app.
