@@ -92,6 +92,7 @@ Si la función devolviera otra cosa, la prueba fallaría y Gradle la marcaría e
 |---|---|
 | Dice que `gradlew` no se reconoce | Escribe `.\gradlew test` con el punto y la barra al principio, y revisa que la terminal esté en la carpeta `clasificados-android`. |
 | Tarda mucho la primera vez | Es normal: Gradle está arrancando. Espera sin cerrar la terminal. |
+| Al final aparecen «Deprecated Gradle features were used…» o «Problems report is available…» | Son avisos de los complementos de Android para versiones futuras de Gradle, no errores. Lo que cuenta es «Resultado: 62 pruebas, 62 pasaron, 0 fallaron» y «BUILD SUCCESSFUL». |
 | Alguna prueba sale **FAILED** | Gradle muestra cuál y por qué (qué esperaba y qué recibió). No debería pasar: el 13/12/2026 pasaron las 62. |
 | El reporte no abre con `start` | En la pestaña del proyecto cambia la vista de «Android» a «Project», abre `app/build/reports/tests/testDebugUnitTest/`, clic derecho sobre `index.html` → **Open In → Browser**. |
 
