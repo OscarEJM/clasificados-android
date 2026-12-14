@@ -75,7 +75,7 @@ app/src/main/java/com/univalle/clasificados/
 
 ## Pruebas
 
-- **Sin emulador:** `./gradlew test` (54 pruebas unitarias; `ValidadorTest` revisa todas las validaciones de los formularios)
+- **Sin emulador:** `.\gradlew test` (62 pruebas unitarias; la terminal muestra cada una y el total). Qué revisa cada archivo y cómo mostrarlas en vivo: [`evidencias/RESUMEN_PRUEBAS.md`](evidencias/RESUMEN_PRUEBAS.md)
 - **En el emulador:** `./gradlew connectedDebugAndroidTest`. Usan cuentas de prueba que se escriben en `local.properties` (`PRUEBA_CORREO`, `PRUEBA_CONTRASENA`, `PRUEBA2_CORREO`, `PRUEBA2_CONTRASENA`, `PRUEBA3_CORREO` y `PRUEBA3_CONTRASENA`); si no están, esas pruebas se saltan.
 
 ## Forma de trabajo
