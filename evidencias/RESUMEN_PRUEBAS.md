@@ -104,7 +104,8 @@ Si la función devolviera otra cosa, la prueba fallaría y Gradle la marcaría e
 
 | Archivo | Qué muestra |
 |---|---|
-| `HU-26/2026-12-13-01-terminal.png` | La terminal de Android Studio con `.\gradlew test`: cada prueba en PASSED, el total y BUILD SUCCESSFUL (captura de Oscar) |
+| `HU-26/2026-12-13-01-terminal-resultado.png` | La terminal de Android Studio después de `.\gradlew test`: «Resultado: 62 pruebas, 62 pasaron, 0 fallaron, 0 omitidas», el enlace del reporte, «BUILD SUCCESSFUL» y la fecha del reloj de Windows |
+| `HU-26/2026-12-13-01b-terminal-pruebas.png` | La misma ejecución más arriba: cada prueba con PASSED (por ejemplo las de `ValidadorTest`) |
 | `HU-26/2026-12-13-02-reporte-resumen.png` | El reporte: 62 pruebas, 0 fallidas, 100 %, el detalle por clase y la fecha de generación |
 | `HU-26/2026-12-13-03-reporte-recientestest.png` | El detalle de `RecientesTest` (HU-25): sus 5 pruebas en verde |
 | `HU-22/` | Las capturas de la historia HU-22 (54 pruebas en ese momento) |
