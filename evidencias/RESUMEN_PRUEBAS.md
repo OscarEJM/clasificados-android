@@ -69,11 +69,11 @@ Si la función devolviera otra cosa, la prueba fallaría y Gradle la marcaría e
 
 5. **Qué debe aparecer:**
    - Una lista con cada prueba y la palabra **PASSED**, por ejemplo `ValidadorTest > correo_sinFormato_esInvalido PASSED`.
-   - Al final: **`Resultado: 62 pruebas, 62 pasaron, 0 fallaron, 0 omitidas`**.
+   - Al final: **`Resultado: 62 pruebas, 62 pasaron, 0 fallaron, 0 omitidas`** y debajo **`Reporte: file:///…/app/build/reports/tests/testDebugUnitTest/index.html`**.
    - Y después: **`BUILD SUCCESSFUL`**.
 
    Puedes subir con la rueda del mouse para que el profesor vea las pruebas de cada archivo.
-6. **Abre el reporte en el navegador.** En la misma terminal escribe y presiona Enter:
+6. **Abre el reporte en el navegador.** Haz clic en el enlace de la línea **`Reporte:`** de la terminal (si no se abre con un clic, prueba con Ctrl + clic). Si prefieres, en la misma terminal escribe y presiona Enter:
 
    ```powershell
    start app\build\reports\tests\testDebugUnitTest\index.html
@@ -94,7 +94,7 @@ Si la función devolviera otra cosa, la prueba fallaría y Gradle la marcaría e
 | Tarda mucho la primera vez | Es normal: Gradle está arrancando. Espera sin cerrar la terminal. |
 | Al final aparecen «Deprecated Gradle features were used…» o «Problems report is available…» | Son avisos de los complementos de Android para versiones futuras de Gradle, no errores. Lo que cuenta es «Resultado: 62 pruebas, 62 pasaron, 0 fallaron» y «BUILD SUCCESSFUL». |
 | Alguna prueba sale **FAILED** | Gradle muestra cuál y por qué (qué esperaba y qué recibió). No debería pasar: el 13/12/2026 pasaron las 62. |
-| El reporte no abre con `start` | En la pestaña del proyecto cambia la vista de «Android» a «Project», abre `app/build/reports/tests/testDebugUnitTest/`, clic derecho sobre `index.html` → **Open In → Browser**. |
+| El reporte no abre con el enlace ni con `start` | En la pestaña del proyecto cambia la vista de «Android» a «Project», abre `app/build/reports/tests/testDebugUnitTest/`, clic derecho sobre `index.html` → **Open In → Browser**. |
 
 **Otra forma de mostrarlas (opcional):** en `ValidadorTest.kt`, el triángulo verde junto al nombre de la clase corre solo esas 21 pruebas y muestra el resultado en el panel **Run** de Android Studio, con una marca verde por prueba.
 
