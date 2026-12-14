@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -37,6 +38,8 @@ import com.univalle.clasificados.ui.theme.ClasificadosTheme
  * @param alCambiar se llama con cada cambio del texto.
  * @param ejemplo texto gris que se ve mientras el buscador está vacío.
  * @param alBuscar se llama al tocar la lupa del teclado; `null` si no hace falta (HU-15).
+ * @param fondo color de la barra: superficie-variante, salvo en el encabezado de Inicio (HU-24),
+ * donde es blanco en claro y superficie-variante en oscuro.
  */
 @Composable
 fun Buscador(
@@ -44,7 +47,8 @@ fun Buscador(
     alCambiar: (String) -> Unit,
     ejemplo: String,
     modifier: Modifier = Modifier,
-    alBuscar: (() -> Unit)? = null
+    alBuscar: (() -> Unit)? = null,
+    fondo: Color = MaterialTheme.colorScheme.surfaceVariant
 ) {
     val secundario = ClasificadosTheme.colores.textoSecundario
     BasicTextField(
@@ -61,7 +65,7 @@ fun Buscador(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp))
+                    .background(fondo, RoundedCornerShape(24.dp))
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)

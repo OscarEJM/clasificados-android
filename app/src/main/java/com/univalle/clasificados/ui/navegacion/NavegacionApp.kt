@@ -131,11 +131,13 @@ fun NavegacionApp(sesionViewModel: SesionViewModel = viewModel()) {
                 }
             }
             composable(Rutas.INICIO) {
-                Box(Modifier.padding(innerPadding)) {
+                // HU-24: el encabezado azul de Inicio va detrás de la barra de estado; solo se respeta la barra inferior.
+                Box(Modifier.padding(bottom = innerPadding.calculateBottomPadding())) {
                     InicioScreen(
                         alAbrirCategoria = { navController.navigate(Rutas.listado(it.id)) },
                         alVerTodas = { navController.navigate(Rutas.TODAS_CATEGORIAS) },
-                        alBuscar = { navController.navigate(Rutas.busqueda(it)) }
+                        alBuscar = { navController.navigate(Rutas.busqueda(it)) },
+                        alAbrirAnuncio = { navController.navigate(Rutas.detalle(it.id)) }
                     )
                 }
             }

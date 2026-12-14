@@ -36,3 +36,13 @@ val ExitoOscuro = Color(0xFF4ADE80)
 // el oscuro usa texto-secundario porque esa tarjeta no aparece en la 04 oscura.
 val IconoNeutroClaro = Color(0xFF4B5563)
 val IconoNeutroOscuro = TextoSecundarioOscuro
+
+// Encabezado de Inicio v5 (HU-24 · Nuevo encabezado y mosaico de categorías en Inicio), tomados de
+// la tarjeta y de las imágenes de DOCUMENTACION/Diseno Inicio v5: degradado diagonal del fondo y
+// color de «Clasificados» en el encabezado.
+val EncabezadoInicioClaroDesde = PrimarioClaro
+val EncabezadoInicioClaroHasta = Color(0xFF1D4ED8)
+val EncabezadoInicioOscuroDesde = PrimarioSuaveOscuro
+val EncabezadoInicioOscuroHasta = Color(0xFF172A45)
+val MarcaEncabezadoClaro = PrimarioSuaveClaro
+val MarcaEncabezadoOscuro = Color(0xFF93C5FD)

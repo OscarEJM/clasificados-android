@@ -40,6 +40,11 @@
     <string name="inicio_buscador">¿Qué estás buscando hoy?</string>
     <string name="inicio_categorias">Categorías</string>
     <string name="inicio_ver_todas">Ver todas</string>
+    <!-- Saludo del encabezado de Inicio (HU-24): con el primer nombre o solo «Hola». -->
+    <string name="inicio_saludo">Hola</string>
+    <string name="inicio_saludo_nombre">Hola, %1$s</string>
+    <!-- Sección de Inicio con los 10 anuncios más recientes (HU-25). -->
+    <string name="inicio_recientes">Anuncios recientes</string>
     <string name="categorias_mas">Más categorías</string>
     <string name="todas_categorias_titulo">Todas las categorías</string>
     <!-- 03b · Resultados de búsqueda (texto de Figma, HU-15) -->

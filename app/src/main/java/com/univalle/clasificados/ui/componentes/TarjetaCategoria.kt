@@ -27,7 +27,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.univalle.clasificados.R
 import com.univalle.clasificados.model.Categoria
 import com.univalle.clasificados.ui.theme.ClasificadosTheme
 
@@ -107,26 +106,6 @@ fun TarjetaCategoria(
         icono = categoria.icono,
         fondoIcono = if (oscuro) Color(categoria.iconoClaro).copy(alpha = 0.18f) else Color(categoria.fondoClaro),
         colorIcono = Color(if (oscuro) categoria.iconoOscuro else categoria.iconoClaro),
-        alTocar = alTocar,
-        modifier = modifier
-    )
-}
-
-/**
- * Tarjeta «Más categorías» de la pantalla 03: ícono de cuadrícula gris sobre fondo
- * superficie-variante. Abre la pantalla 04 · Todas las categorías (RF-11).
- */
-@Composable
-fun TarjetaMasCategorias(
-    nombre: String,
-    alTocar: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    TarjetaCategoria(
-        nombre = nombre,
-        icono = R.drawable.ic_categorias_tarjeta,
-        fondoIcono = MaterialTheme.colorScheme.surfaceVariant,
-        colorIcono = ClasificadosTheme.colores.iconoNeutro,
         alTocar = alTocar,
         modifier = modifier
     )

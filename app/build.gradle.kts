@@ -71,6 +71,37 @@ android {
     }
 }
 
+// HU-26 · Evidencia de ejecución de las pruebas unitarias (RNF-18): al correr `.\gradlew test`
+// la terminal muestra cada prueba con su resultado y al final el total, para demostrar en vivo
+// que se ejecutan. Las pruebas se corren siempre, aunque nada haya cambiado desde la última vez
+// (sin esto Gradle diría «listo» sin volver a probar). También muestra el enlace del reporte, que Gradle
+// solo muestra cuando alguna prueba falla; en la terminal de Android Studio se abre con un clic. No cambia
+// ninguna prueba ni la app.
+tasks.withType<Test>().configureEach {
+    outputs.upToDateWhen { false }
+    testLogging {
+        events("passed", "skipped", "failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+    val carpetaReporte = reports.html.outputLocation
+    addTestListener(object : TestListener {
+        override fun beforeSuite(suite: TestDescriptor) {}
+        override fun beforeTest(prueba: TestDescriptor) {}
+        override fun afterTest(prueba: TestDescriptor, resultado: TestResult) {}
+        override fun afterSuite(suite: TestDescriptor, resultado: TestResult) {
+            if (suite.parent == null) {
+                println(
+                    "\nResultado: ${resultado.testCount} pruebas, ${resultado.successfulTestCount} pasaron, " +
+                        "${resultado.failedTestCount} fallaron, ${resultado.skippedTestCount} omitidas"
+                )
+                println(
+                    "Reporte: ${carpetaReporte.get().file("index.html").asFile.toPath().toUri()}"
+                )
+            }
+        }
+    })
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
